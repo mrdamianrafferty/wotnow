@@ -415,7 +415,7 @@ export const MarineLayout: React.FC<MarineLayoutProps> = ({
  * 
  * 1. API Layer:
  *    - /api/marine endpoint caches responses for 15 minutes per location
- *    - fetchMarineWithCache in utils/fetchStormglass.ts has a 15-minute TTL
+ *    - (Stormglass marine cache removed Nov 2026)
  * 
  * 2. UI Layer:
  *    - my-new-weather.tsx tracks lastMarineFetchTime and only refetches 

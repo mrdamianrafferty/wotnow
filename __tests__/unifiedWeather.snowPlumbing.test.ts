@@ -56,8 +56,6 @@ describe('Unified Weather API – snow plumbing from Open-Meteo', () => {
         __esModule: true,
         // Minimal OpenWeather payload; hourly empty so handler synthesizes from Open-Meteo
         getFullWeather: jest.fn().mockResolvedValue({ current: {}, hourly: [], daily: [], source: 'onecall3' }),
-        fetchStormglassTides: jest.fn(),
-        fetchStormglassMarine: jest.fn(),
         getAirPollution: jest.fn().mockResolvedValue({ list: [] }),
         fetchOpenMeteoAirPollen: jest.fn().mockResolvedValue({}),
         fetchOpenMeteoWeather: jest.fn().mockResolvedValue({

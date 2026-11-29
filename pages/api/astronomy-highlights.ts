@@ -65,11 +65,9 @@ interface SpecialEvent {
 }
 
 class WotNowAstronomyAPI {
-  private stormglassKey: string;
   private openweatherKey: string;
 
   constructor() {
-    this.stormglassKey = process.env.STORMGLASS_SECRET_KEY || '';
     this.openweatherKey = process.env.OPENWEATHER_KEY || process.env.NEXT_PUBLIC_OPENWEATHER_KEY || '';
   }
 

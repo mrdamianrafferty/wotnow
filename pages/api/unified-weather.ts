@@ -23,10 +23,7 @@ import { fetchWorldTides, type WorldTidesResponse } from '../../lib/services/wea
 // Lightweight in-memory caches to avoid hammering APIs on fast reloads
 type CacheEntry<T> = { ts: number; data: T };
 // Strengthen cache maps with generics
-const sgTideCache = new Map<string, CacheEntry<StormglassTidesResponse>>();
 const worldTidesCache = new Map<string, CacheEntry<WorldTidesResponse>>();
-const sgMarineCache = new Map<string, CacheEntry<StormglassMarineResponse>>();
-const sgBioCache = new Map<string, CacheEntry<StormglassBioResponse>>();
 const owWeatherCache = new Map<string, CacheEntry<OpenWeatherOneCall3 | OpenWeatherForecast25>>();
 
 // Generalized caches for free providers and NOAA grid resolution
@@ -264,7 +261,6 @@ class CacheMetrics {
 
 // Cache TTL settings
 const TIDE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (tides are astronomically predictable, change slowly)
-const MARINE_TTL_MS = 10 * 60 * 1000;   // 10 minutes
 const RECT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours per rectangle/day
 const WEATHER_TTL_MS = 5 * 60 * 1000;   // 5 minutes for main weather data
 const POLLEN_TTL_MS = 60 * 60 * 1000;   // 1 hour for pollen data
@@ -772,50 +768,6 @@ async function tryFreeProvidersOrder(order: FreeProviderName[], lat: number, lon
 }
 // -----------------------------------------------------------------------------
 
-// Stormglass API types
-interface StormglassTidePoint {
-  time: string;
-  height: number;
-  type: 'high' | 'low';
-}
-
-interface StormglassTidesResponse {
-  data: StormglassTidePoint[];
-}
-
-interface StormglassMarineHour {
-  time: string;
-  windSpeed?: { sg?: number };
-  windDirection?: { sg?: number };
-  gust?: { sg?: number };
-  waveHeight?: { sg?: number };
-  waveDirection?: { sg?: number };
-  wavePeriod?: { sg?: number };
-  swellHeight?: { sg?: number };
-  swellDirection?: { sg?: number };
-  swellPeriod?: { sg?: number };
-  waterTemperature?: { sg?: number };
-  currentSpeed?: { sg?: number };
-  currentDirection?: { sg?: number };
-}
-
-interface StormglassMarineResponse {
-  hours: StormglassMarineHour[];
-}
-
-// --- Stormglass Bio types ---
-interface StormglassBioHour {
-  time: string;
-  chlorophyll?: { sg?: number } | number;
-  turbidity?: { sg?: number } | number;
-  dissolvedOxygen?: { sg?: number } | number;
-  seaTemperature?: { sg?: number } | number;
-  nitrate?: { sg?: number } | number;
-  phosphate?: { sg?: number } | number;
-}
-interface StormglassBioResponse {
-  hours: StormglassBioHour[];
-}
 type Hour = {
   timeISO: string
   tempC?: number
@@ -1068,23 +1020,9 @@ interface OpenWeatherOneCall3 { current?: OpenWeatherCurrent; hourly?: OpenWeath
 // Weather service module typing (partial)
 interface WeatherServiceModule {
   getFullWeather: (args: { lat: number; lon: number; apiKey: string; options?: { units?: string; exclude?: string } }) => Promise<OpenWeatherOneCall3 | OpenWeatherForecast25>;
-  fetchStormglassTides: (lat: number, lon: number, key: string) => Promise<StormglassTidesResponse>;
-  fetchStormglassMarine: (lat: number, lon: number, startISO: string, endISO: string, params: string | undefined, key: string) => Promise<StormglassMarineResponse>;
-  fetchStormglassBio: (lat: number, lon: number, startISO: string, endISO: string, params: string | undefined, key: string) => Promise<StormglassBioResponse>;
   fetchMetNoMarineSeries: (lat: number, lon: number, startISO: string, endISO: string, options?: { maxHours?: number }) => Promise<MetNoMarineSeriesResult | null>;
   fetchOpenMeteoAirPollen: (lat: number, lon: number, start: string, end: string) => Promise<unknown>;
   fetchOpenMeteoWeather: (lat: number, lon: number, start: string, end: string) => Promise<unknown>;
-}
-// Helper for Stormglass Bio TTL
-function computeBioTTLMs(startISO: string, endISO: string): number {
-  const now = Date.now();
-  const end = Date.parse(endISO);
-  if (!isNaN(end)) {
-    const hours = (end - now) / 3_600_000;
-    if (hours <= 48) return 3 * 60 * 60 * 1000;   // 3h near-term
-    if (hours <= 168) return 6 * 60 * 60 * 1000;  // 6h up to 7d
-  }
-  return 12 * 60 * 60 * 1000; // 12h long-range/default
 }
 
 // Transform OpenWeather data to our normalized format
@@ -1269,7 +1207,7 @@ function transformWeatherData(rawData: OpenWeatherOneCall3 | OpenWeatherForecast
   }
 
   // Note: Marine & tides are not part of OpenWeather raw data.
-  // They are enriched later via Stormglass.
+  // They are enriched later (WorldTides, MET Norway).
 
   return result;
 }
@@ -1347,10 +1285,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     mode?: string; 
     coastal?: string; 
   };
-  const activityId = Array.isArray(req.query.activityId) ? req.query.activityId[0] : (req.query.activityId as string | undefined);
-  const includeBioFlag = Array.isArray(req.query.includeBio) ? req.query.includeBio[0] : (req.query.includeBio as string | undefined);
-  const wantsBio = includeBioFlag === '1' || includeBioFlag === 'true';
-  const isSeaFishing = activityId === 'sea_fishing_shore' || activityId === 'sea_fishing_boat';
   const mockParam = Array.isArray(req.query.mock) ? req.query.mock[0] : req.query.mock;
   const mock = (mockParam === 'inland' || mockParam === 'marine') ? mockParam : undefined;
 
@@ -1379,8 +1313,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     res.setHeader('X-Mode', weatherMode);
 
-    const sgKeyEarly = process.env.STORMGLASS_SECRET_KEY || process.env.STORMGLASS_API_KEY;
-    res.setHeader('X-Has-SG-Key', sgKeyEarly ? '1' : '0');
     res.setHeader('X-Region', preRegion);
     res.setHeader('X-Provider-Plan', preOrder.join(','));
     // Provide safe defaults so grepping works even on failures
@@ -1420,9 +1352,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // Defer import until after headers and validation so failures still include headers
   let getFullWeather: WeatherServiceModule['getFullWeather'];
-  let fetchStormglassTides: WeatherServiceModule['fetchStormglassTides'];
-  let fetchStormglassMarine: WeatherServiceModule['fetchStormglassMarine'];
-  let fetchStormglassBio: WeatherServiceModule['fetchStormglassBio'];
   let fetchMetNoMarineSeries: WeatherServiceModule['fetchMetNoMarineSeries'];
   let fetchOpenMeteoAirPollen: WeatherServiceModule['fetchOpenMeteoAirPollen'];
   let fetchOpenMeteoWeather: WeatherServiceModule['fetchOpenMeteoWeather'];
@@ -1430,9 +1359,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const mod = await import('../../lib/services/weatherService');
     const svcModule = (mod as unknown as WeatherServiceModule);
     getFullWeather = svcModule.getFullWeather;
-    fetchStormglassTides = svcModule.fetchStormglassTides;
-    fetchStormglassMarine = svcModule.fetchStormglassMarine;
-    fetchStormglassBio = svcModule.fetchStormglassBio;
     fetchMetNoMarineSeries = svcModule.fetchMetNoMarineSeries;
     fetchOpenMeteoAirPollen = svcModule.fetchOpenMeteoAirPollen;
     fetchOpenMeteoWeather = svcModule.fetchOpenMeteoWeather;
@@ -1631,11 +1557,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.warn('Moon data fetch failed:', moonErr);
     }
 
-    // Optional: Tides and Marine (Stormglass), if key available
-    const sgKey = process.env.STORMGLASS_SECRET_KEY || process.env.STORMGLASS_API_KEY;
-    // Only fetch Stormglass for explicit marine contexts (mode=marine or coastal=true)
+    // Tides (WorldTides) and marine (MET Norway), only for explicit marine contexts
+    // (mode=marine or coastal=true)
     const shouldFetchMarine = (weatherMode === 'marine' || coastal === 'true');
-    if (sgKey && shouldFetchMarine) {
+    if (shouldFetchMarine) {
       try {
         const rectangleResult = await getRectangleAnchorForLocation(latNum, lonNum, {
           includeNonCoastal: true,
@@ -1665,13 +1590,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const tideCacheKey = rectangleCode
           ? buildRectangleCacheKey(rectangleCode, 'tides', sgDayKey)
           : getCacheKey(latNum, lonNum, 'worldtides', 'tides');
-        const marineCacheKey = rectangleCode
-          ? buildRectangleCacheKey(rectangleCode, 'marine', sgDayKey)
-          : getCacheKey(latNum, lonNum, 'stormglass', 'marine');
 
-        // Try WorldTides first (preferred for Go Daisy), fallback to Stormglass
+        // Tides from WorldTides
         const worldTidesKey = process.env.WORLDTIDES_API_KEY;
-        let tidesRaw: StormglassTidesResponse | null = null;
         const tideTtl = rectangleCode ? RECT_TTL_MS : TIDE_TTL_MS; // 24h for WorldTides (astronomically predictable)
 
         if (worldTidesKey) {
@@ -1705,32 +1626,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
         }
 
-        // Fallback to Stormglass if WorldTides failed or not configured
-        if (!normalizedData.tides && sgKey) {
-          const tideCached = sgTideCache.get(tideCacheKey);
-          if (tideCached && Date.now() - tideCached.ts < tideTtl) {
-            tidesRaw = tideCached.data as StormglassTidesResponse;
-          } else {
-            tidesRaw = await fetchStormglassTides(sgLat, sgLon, sgKey);
-            if (tidesRaw) sgTideCache.set(tideCacheKey, { ts: Date.now(), data: tidesRaw });
-          }
-          if (tidesRaw && Array.isArray(tidesRaw.data)) {
-            const tides = tidesRaw.data.map((t): { time: string; type: 'high' | 'low'; height: number | null } => ({
-              time: new Date(t.time).toISOString(),
-              type: String(t.type).toLowerCase().includes('high') ? 'high' : 'low',
-              height: typeof t.height === 'number' ? t.height : (t.height != null ? Number(t.height) : null)
-            }));
-            normalizedData.tides = tides;
-            try { res.setHeader('X-Tide-Source', 'stormglass'); } catch { /* noop */ }
-          }
-        }
 
-  // Marine (multi-day) with MET Norway primary and Stormglass fallback
+  // Marine (multi-day) from MET Norway
   const nowD = new Date();
   const MARINE_LOOKAHEAD_HOURS = 5 * 24;
   const end = new Date(nowD.getTime() + MARINE_LOOKAHEAD_HOURS * 60 * 60 * 1000);
 
-        let marinePopulatedFromMet = false;
         try {
           const metMarine = await fetchMetNoMarineSeries(
             sgLat,
@@ -1799,155 +1700,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               }
             }
 
-            marinePopulatedFromMet = true;
           }
         } catch (metErr) {
           console.warn('MET Norway marine enrich failed:', metErr);
         }
 
-        let marineRaw: StormglassMarineResponse | null = null;
-        if (!marinePopulatedFromMet) {
-          const marineCached = sgMarineCache.get(marineCacheKey);
-          const marineTtl = rectangleCode ? RECT_TTL_MS : MARINE_TTL_MS;
-          if (marineCached && Date.now() - marineCached.ts < marineTtl) {
-            marineRaw = marineCached.data as StormglassMarineResponse;
-          } else {
-            marineRaw = await fetchStormglassMarine(
-              sgLat,
-              sgLon,
-              nowD.toISOString(),
-              end.toISOString(),
-              undefined,
-              sgKey
-            );
-            if (marineRaw) sgMarineCache.set(marineCacheKey, { ts: Date.now(), data: marineRaw });
-          }
-
-          const firstHour = marineRaw?.hours?.[0];
-          if (firstHour) {
-            const hours = marineRaw?.hours as StormglassMarineHour[];
-            const sgVal = (obj: StormglassMarineHour, key: keyof StormglassMarineHour): number | null => {
-              const raw = obj[key] as unknown;
-              if (typeof raw === 'number') return raw as number;
-              if (raw && typeof (raw as { sg?: unknown }).sg === 'number') return (raw as { sg?: number }).sg!;
-              return null;
-            };
-            const marineSeries = hours.map(h => ({
-              timeISO: new Date(h.time).toISOString(),
-              waveHeightM: sgVal(h, 'waveHeight'),
-              wavePeriodS: sgVal(h, 'wavePeriod'),
-              waveDirectionDeg: sgVal(h, 'waveDirection'),
-              swellHeightM: sgVal(h, 'swellHeight'),
-              swellPeriodS: sgVal(h, 'swellPeriod'),
-              swellDirectionDeg: sgVal(h, 'swellDirection'),
-              waterTempC: sgVal(h, 'waterTemperature'),
-              windSpeedMS: sgVal(h, 'windSpeed'),
-              windDirectionDeg: sgVal(h, 'windDirection'),
-              windGustMS: sgVal(h, 'gust'),
-              currentSpeedMS: sgVal(h, 'currentSpeed'),
-              currentDirectionDeg: sgVal(h, 'currentDirection'),
-            }));
-            if (marineSeries.length) {
-              (normalizedData as UnifiedWeather).marineHourly = marineSeries;
-              const firstTemp = marineSeries.find(m => typeof m.waterTempC === 'number')?.waterTempC ?? null;
-              if (firstTemp != null) (normalizedData as UnifiedWeather).seaTemp = firstTemp;
-              (normalizedData as UnifiedWeather).hasMarineData = marineSeries.some(m => typeof m.waveHeightM === 'number' || typeof m.swellHeightM === 'number' || typeof m.waterTempC === 'number');
-            } else {
-              (normalizedData as UnifiedWeather).hasMarineData = false;
-            }
-
-            const sgNumber = (k: keyof StormglassMarineHour) => sgVal(firstHour, k);
-            if (!(normalizedData as UnifiedWeather).marine) {
-              normalizedData.marine = {
-                waveHeight: sgNumber('waveHeight'),
-                waveDirection: sgNumber('waveDirection'),
-                wavePeriod: sgNumber('wavePeriod'),
-                swellHeight: sgNumber('swellHeight'),
-                swellDirection: sgNumber('swellDirection'),
-                swellPeriod: sgNumber('swellPeriod'),
-              };
-            }
-
-            if (Array.isArray(normalizedData.hourly) && Array.isArray(hours)) {
-              for (const h of normalizedData.hourly) {
-                const ht = new Date(h.timeISO).getTime();
-                let best: StormglassMarineHour | null = null;
-                let bestDiff = Infinity;
-                for (const sgHour of hours) {
-                  const diff = Math.abs(new Date(sgHour.time).getTime() - ht);
-                  if (diff < bestDiff) { bestDiff = diff; best = sgHour; }
-                }
-                if (best && bestDiff <= 90 * 60 * 1000) {
-                  const waveH = sgVal(best, 'waveHeight'); if (waveH != null) h.waveHeightM = waveH;
-                  const waveP = sgVal(best, 'wavePeriod'); if (waveP != null) h.wavePeriodS = waveP;
-                  const waterT = sgVal(best, 'waterTemperature');
-                  if (waterT != null && (normalizedData.seaTemp == null)) normalizedData.seaTemp = waterT;
-                  const wavePer = sgVal(best, 'wavePeriod'); if (wavePer != null && (h.wavePeriodS == null)) h.wavePeriodS = wavePer;
-                }
-              }
-            }
-          }
-        }
 
         const marineHourlySeries = (normalizedData as UnifiedWeather).marineHourly;
         if (!Array.isArray(marineHourlySeries) || marineHourlySeries.length === 0) {
           (normalizedData as UnifiedWeather).hasMarineData = false;
         }
 
-        // --- Conditional Stormglass Bio (only for sea fishing or explicit flag) ---
-        try {
-          const shouldFetchBio = (weatherMode === 'marine' || coastal === 'true') && (isSeaFishing || wantsBio);
-          if (shouldFetchBio) {
-            const startISO = nowD.toISOString();
-            const endISO = end.toISOString();
-            const bioParams = 'chlorophyll,turbidity,dissolvedOxygen,seaTemperature';
-            const bioKeyBase = rectangleCode
-              ? buildRectangleCacheKey(rectangleCode, 'bio', sgDayKey)
-              : getCacheKey(latNum, lonNum, 'stormglass', 'marine');
-            const bioKey = `${bioKeyBase}|bio|${bioParams}|${startISO}|${endISO}`;
-            const bioTtlBase = computeBioTTLMs(startISO, endISO);
-            const bioTtl = rectangleCode ? Math.max(bioTtlBase, RECT_TTL_MS) : bioTtlBase;
-
-            let bioRaw: StormglassBioResponse | null = null;
-            const cachedBio = sgBioCache.get(bioKey);
-            if (cachedBio && Date.now() - cachedBio.ts < bioTtl) {
-              bioRaw = cachedBio.data;
-            } else {
-              bioRaw = await fetchStormglassBio(
-                sgLat,
-                sgLon,
-                startISO,
-                endISO,
-                bioParams,
-                sgKey as string
-              );
-              if (bioRaw) sgBioCache.set(bioKey, { ts: Date.now(), data: bioRaw });
-            }
-
-            const pick = (v: unknown): number | null => {
-              if (typeof v === 'number') return v;
-              if (v && typeof (v as { sg?: unknown }).sg === 'number') return (v as { sg?: number }).sg!;
-              return null;
-            };
-
-            const latest = Array.isArray(bioRaw?.hours) && bioRaw!.hours.length ? bioRaw!.hours[bioRaw!.hours.length - 1] : undefined;
-            (normalizedData as UnifiedWeather).bio = {
-              chlorophyll: latest ? pick(latest.chlorophyll) : null,
-              turbidity: latest ? pick(latest.turbidity) : null,
-              dissolvedOxygen: latest ? pick(latest.dissolvedOxygen) : null,
-              seaTemperature: latest ? pick(latest.seaTemperature) : null,
-              nitrate: latest ? pick(latest.nitrate) : null,
-              phosphate: latest ? pick(latest.phosphate) : null,
-              updatedAt: latest?.time ? new Date(latest.time).toISOString() : undefined,
-              missing: !latest,
-            };
-          }
-        } catch (bioErr) {
-          console.warn('Stormglass Bio enrich skipped/failed:', bioErr);
-        }
       } catch (e) {
         // Swallow marine/tide errors gracefully
-        console.warn('Stormglass enrich failed:', e);
+        console.warn('Marine enrich failed:', e);
       }
     }
     else {

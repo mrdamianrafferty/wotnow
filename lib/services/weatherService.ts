@@ -5,8 +5,6 @@ import { getOpenMeteoApiKey, openMeteoSdkRequest, openMeteoUrl, redactOpenMeteoA
 import {
   round3dp as round3dpUtil,
   round1dp,
-  createCacheKey,
-  COORDINATE_PRECISION
 } from '../utils/coordinates';
 import { getSupabaseServerClient } from '../supabase/serverClient';
 import { sharedCached, roundCoord } from '../cache/sharedFetchCache';
@@ -28,10 +26,7 @@ type Source = Json | null | undefined;
 
 /** Coordinate precision + grouping (free tier: 3 decimal places ≈ 110 m) */
 const round3dp = round3dpUtil; // Use shared utility
-const coordKey3dp = (lat: number, lon: number) => createCacheKey(lat, lon, COORDINATE_PRECISION.STANDARD);
 const round4dp = (n: number) => Math.round(n * 1e4) / 1e4;
-
-type Spot = { id: string; name: string; lat: number; lon: number };
 
 type MetNoInstantDetails = {
   sea_surface_wave_height?: number;
@@ -94,15 +89,6 @@ type MetNoMarineOptions = MetNoFetchOptions & {
   maxHours?: number;
 };
 
-function groupAndLimitByCell<T extends { lat: number; lon: number }>(items: T[], maxCells = 3) {
-  const byKey = new Map<string, { key: string; lat: number; lon: number; items: T[] }>();
-  for (const it of items) {
-    const key = coordKey3dp(it.lat, it.lon);
-    if (!byKey.has(key)) byKey.set(key, { key, lat: round3dp(it.lat), lon: round3dp(it.lon), items: [] });
-    byKey.get(key)!.items.push(it);
-  }
-  return [...byKey.values()].sort((a, b) => b.items.length - a.items.length).slice(0, maxCells);
-}
 
 const DEFAULT_METNO_AGENT = 'WotNow/1.0 (hello@wotnow.app)';
 
@@ -576,44 +562,6 @@ async function fetchOpenMeteoMarineSeries(
     console.warn('Open-Meteo marine fetch failed', safe);
     return null;
   }
-}
-/**
- * Fetch Stormglass marine data for many user spots while capping to 3 unique 3‑dp cells.
- * Reuses one cell's response for all member spots in that cell.
- */
-export async function fetchMarineForUserSpots(
-  spots: Spot[],
-  startISO: string,
-  endISO: string,
-  params?: string,
-): Promise<{ cells: Array<{ key: string; lat: number; lon: number; spotIds: string[] }>; resultsBySpotId: Record<string, unknown | null> }>
-{
-  const apiKey = process.env.STORMGLASS_SECRET_KEY || '';
-  if (!apiKey) throw new Error('Stormglass API key not configured');
-
-  const cells = groupAndLimitByCell(spots, 3);
-
-  // Fetch one response per cell (in parallel)
-  const cellResults = await Promise.all(
-    cells.map(async (c) => ({
-      key: c.key,
-      lat: c.lat,
-      lon: c.lon,
-      data: await fetchStormglassMarine(c.lat, c.lon, startISO, endISO, params, apiKey),
-      spotIds: (c.items as Spot[]).map(s => s.id)
-    }))
-  );
-
-  // Fan out to original spots
-  const resultsBySpotId: Record<string, unknown | null> = {};
-  for (const cr of cellResults) {
-    for (const id of cr.spotIds) resultsBySpotId[id] = cr.data ?? null;
-  }
-
-  return {
-    cells: cellResults.map(cr => ({ key: cr.key, lat: cr.lat, lon: cr.lon, spotIds: cr.spotIds })),
-    resultsBySpotId
-  };
 }
 
 function normalizeCoreWeatherFields(
@@ -1196,47 +1144,7 @@ async function getAirPollution({ lat, lon, apiKey }: { lat: number|string, lon: 
  *
  * All fetch functions below return raw API responses. Merge and normalization should be handled in higher-level logic.
  */
-import type { NextApiRequest, NextApiResponse } from 'next';
 
-async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const { lat, lon } = req.query;
-  const apiKey = process.env.STORMGLASS_SECRET_KEY;
-
-  if (!lat || !lon) {
-    return res.status(400).json({ error: 'Missing coordinates' });
-  }
-
-  const url = `https://api.stormglass.io/v2/tide/extremes/point?lat=${lat}&lng=${lon}`;
-
-  try {
-    console.log('🌊 Fetching tide data from Stormglass');
-    const response = await fetch(url, {
-      headers: {
-        'Authorization': `${apiKey}` // Fixed format
-      }
-    });
-    
-    if (!response.ok) {
-      console.error('🌊 Tide API response not OK:', response.status);
-      return res.status(response.status).json({ 
-        error: 'Stormglass API error', 
-        status: response.status 
-      });
-    }
-    
-    const data = await response.json();
-    console.log('🌊 Tide data received', { count: data?.data?.length || 0 });
-
-    if (data && Array.isArray(data.data)) {
-      return res.status(200).json(data);
-    } else {
-      return res.status(500).json({ error: 'Invalid tide data from Stormglass', details: data });
-    }
-  } catch (err) {
-    console.error('🌊 Tide fetch failed', err);
-    return res.status(500).json({ error: 'Tide fetch failed', details: err });
-  }
-}
 
 
 /**
@@ -2079,122 +1987,7 @@ async function fetchOpenMeteoAirPollenUncached(lat: number, lon: number, startDa
   }
 }
 
-/**
- * Fetch marine data from Stormglass
- * @param lat Latitude
- * @param lon Longitude
- * @param startISO Start ISO datetime
- * @param endISO End ISO datetime
- * @param params Comma-separated variables
- * @param apiKey Stormglass API key
- */
-async function fetchStormglassMarine(
-  lat: number,
-  lon: number,
-  startISO: string,
-  endISO: string,
-  params: string | undefined,
-  apiKey: string
-): Promise<unknown | null> {
-  // local helpers (kept here to avoid cross-file refactors)
-  const withTimeout = async <T>(p: Promise<T>, ms = 10000): Promise<T> =>
-    await new Promise((resolve, reject) => {
-      const id = setTimeout(() => reject(new Error('timeout')), ms);
-      p.then(v => { clearTimeout(id); resolve(v); })
-       .catch(e => { clearTimeout(id); reject(e); });
-    });
-  const safeJson = async (res: Response) => { try { return await res.json(); } catch { return null; } };
 
-  const url = new URL('https://api.stormglass.io/v2/weather/point');
-  url.searchParams.set('lat', String(lat));
-  url.searchParams.set('lng', String(lon));
-  url.searchParams.set('start', startISO);
-  url.searchParams.set('end', endISO);
-  url.searchParams.set('params', params ?? [
-    'waveHeight','waveDirection','wavePeriod',
-    'swellHeight','swellDirection','swellPeriod',
-    'windWaveHeight','windWaveDirection','windWavePeriod',
-    'waterTemperature','currentSpeed','currentDirection',
-    'windSpeed','windDirection','gust','visibility'
-  ].join(','));
-
-  const span = weatherMetrics.start(
-    'stormglass',
-    'marine',
-    JSON.stringify({ start: startISO, end: endISO, params: params ?? 'default' })
-  );
-
-  try {
-    const res = await withTimeout(fetch(url.toString(), { headers: { Authorization: apiKey } }), 10000);
-    const statusCode = res.status;
-    if (!res.ok) {
-      span.failure(new Error(`HTTP ${statusCode}`), { status: statusCode });
-      await safeJson(res); // consume body for reuse
-      return null; // graceful failure
-    }
-    const payload = await safeJson(res);
-    if (!payload) {
-      span.failure(new Error('Empty Stormglass marine payload'), { status: statusCode });
-      return null;
-    }
-    span.success({ status: statusCode });
-    return payload;
-  } catch (error) {
-    span.failure(error);
-    return null; // swallow errors and degrade politely
-  }
-}
-
-/**
- * Fetch tide extremes from Stormglass
- * Uses 1dp rounding (~11km) to minimize paid API calls with 12h cache
- * @param lat Latitude
- * @param lon Longitude
- * @param apiKey Stormglass API key
- */
-async function fetchStormglassTides(lat: number, lon: number, apiKey: string): Promise<unknown | null> {
-  const withTimeout = async <T>(p: Promise<T>, ms = 10000): Promise<T> =>
-    await new Promise((resolve, reject) => {
-      const id = setTimeout(() => reject(new Error('timeout')), ms);
-      p.then(v => { clearTimeout(id); resolve(v); })
-       .catch(e => { clearTimeout(id); reject(e); });
-    });
-  const safeJson = async (res: Response) => { try { return await res.json(); } catch { return null; } };
-
-  // Round to 1dp (~11km) for Stormglass to reduce costs
-  const rlat = round1dp(lat);
-  const rlon = round1dp(lon);
-
-  const url = new URL('https://api.stormglass.io/v2/tide/extremes/point');
-  url.searchParams.set('lat', String(rlat));
-  url.searchParams.set('lng', String(rlon));
-
-  const span = weatherMetrics.start(
-    'stormglass',
-    'tides',
-    JSON.stringify({ lat, lon })
-  );
-
-  try {
-    const res = await withTimeout(fetch(url.toString(), { headers: { Authorization: apiKey } }), 10000);
-    const statusCode = res.status;
-    if (!res.ok) {
-      span.failure(new Error(`HTTP ${statusCode}`), { status: statusCode });
-      await safeJson(res);
-      return null;
-    }
-    const data = await safeJson(res);
-    if (!data || !Array.isArray(data.data)) {
-      span.failure(new Error('Invalid Stormglass tide payload'), { status: statusCode });
-      return null;
-    }
-    span.success({ status: statusCode });
-    return data;
-  } catch (error) {
-    span.failure(error);
-    return null;
-  }
-}
 /**
  * Normalize and merge weather features (UVI, pollen, tides) into unified structure for frontend use
  *
@@ -2290,122 +2083,7 @@ function normalizeWeatherFeatures(
   return result;
 }
 
-/**
- * Fetch astronomy data from Stormglass
- * @param lat Latitude
- * @param lon Longitude
- * @param startDate Start date (YYYY-MM-DD)
- * @param endDate End date (YYYY-MM-DD)
- * @param apiKey Stormglass API key
- */
-async function fetchStormglassAstronomy(
-  lat: number,
-  lon: number,
-  startISO: string,
-  endISO: string,
-  apiKey: string
-): Promise<unknown | null> {
-  const withTimeout = async <T>(p: Promise<T>, ms = 10000): Promise<T> =>
-    await new Promise((resolve, reject) => {
-      const id = setTimeout(() => reject(new Error('timeout')), ms);
-      p.then(v => { clearTimeout(id); resolve(v); })
-       .catch(e => { clearTimeout(id); reject(e); });
-    });
-  const safeJson = async (res: Response) => { try { return await res.json(); } catch { return null; } };
 
-  const url = new URL('https://api.stormglass.io/v2/astronomy/point');
-  url.searchParams.set('lat', String(lat));
-  url.searchParams.set('lng', String(lon));
-  url.searchParams.set('start', startISO);
-  url.searchParams.set('end', endISO);
-
-  const span = weatherMetrics.start(
-    'stormglass',
-    'astronomy',
-    JSON.stringify({ start: startISO, end: endISO })
-  );
-
-  try {
-    const res = await withTimeout(fetch(url.toString(), { headers: { Authorization: apiKey } }), 10000);
-    const statusCode = res.status;
-    if (!res.ok) {
-      span.failure(new Error(`HTTP ${statusCode}`), { status: statusCode });
-      await safeJson(res);
-      return null;
-    }
-    const payload = await safeJson(res);
-    if (!payload) {
-      span.failure(new Error('Empty Stormglass astronomy payload'), { status: statusCode });
-      return null;
-    }
-    span.success({ status: statusCode });
-    return payload;
-  } catch (error) {
-    span.failure(error);
-    return null;
-  }
-}
-
-/**
- * Fetch biogeochemical data from Stormglass
- * @param lat Latitude
- * @param lon Longitude
- * @param startISO Start ISO datetime
- * @param endISO End ISO datetime
- * @param params Comma-separated variables
- * @param apiKey Stormglass API key
- */
-async function fetchStormglassBio(
-  lat: number,
-  lon: number,
-  startISO: string,
-  endISO: string,
-  params: string | undefined,
-  apiKey: string
-): Promise<unknown | null> {
-  const withTimeout = async <T>(p: Promise<T>, ms = 10000): Promise<T> =>
-    await new Promise((resolve, reject) => {
-      const id = setTimeout(() => reject(new Error('timeout')), ms);
-      p.then(v => { clearTimeout(id); resolve(v); })
-       .catch(e => { clearTimeout(id); reject(e); });
-    });
-  const safeJson = async (res: Response) => { try { return await res.json(); } catch { return null; } };
-
-  const url = new URL('https://api.stormglass.io/v2/bio/point');
-  url.searchParams.set('lat', String(lat));
-  url.searchParams.set('lng', String(lon));
-  url.searchParams.set('start', startISO);
-  url.searchParams.set('end', endISO);
-  url.searchParams.set('params', params ?? [
-    'chlorophyll','dissolvedOxygen','nitrate','phosphate','salinity','sst'
-  ].join(','));
-
-  const span = weatherMetrics.start(
-    'stormglass',
-    'bio',
-    JSON.stringify({ start: startISO, end: endISO, params: params ?? 'default' })
-  );
-
-  try {
-    const res = await withTimeout(fetch(url.toString(), { headers: { Authorization: apiKey } }), 10000);
-    const statusCode = res.status;
-    if (!res.ok) {
-      span.failure(new Error(`HTTP ${statusCode}`), { status: statusCode });
-      await safeJson(res);
-      return null;
-    }
-    const payload = await safeJson(res);
-    if (!payload) {
-      span.failure(new Error('Empty Stormglass bio payload'), { status: statusCode });
-      return null;
-    }
-    span.success({ status: statusCode });
-    return payload;
-  } catch (error) {
-    span.failure(error);
-    return null;
-  }
-}
 
 // ESM named exports for Next.js runtime
 export {
@@ -2413,7 +2091,6 @@ export {
   getWeatherData,
   getWeatherAlerts,
   getAirPollution,
-  handler,
   getCurrentAndForecast,
   getHistoricalWeather,
   getDailySummary,
@@ -2435,11 +2112,7 @@ export {
   fetchMetNoOceanForecast,
   fetchMetNoLocationForecast,
   fetchMetNoMarineSeries,
-  fetchStormglassMarine,
-  fetchStormglassTides,
   normalizeWeatherFeatures,
-  fetchStormglassAstronomy,
-  fetchStormglassBio
 };
 
 // ============================================================================
