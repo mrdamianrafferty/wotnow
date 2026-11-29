@@ -81,9 +81,6 @@ describe('Unified Weather API – moon enrichment', () => {
     jest.doMock(servicesModuleId, () => ({
       __esModule: true,
       getFullWeather: jest.fn().mockResolvedValue(openWeatherMock),
-      fetchStormglassTides: jest.fn(),
-      fetchStormglassMarine: jest.fn(),
-      fetchStormglassBio: jest.fn(),
       fetchMetNoMarineSeries: jest.fn(),
       getAirPollution: jest.fn().mockResolvedValue({ list: [] }),
       fetchOpenMeteoAirPollen: jest.fn().mockResolvedValue({}),

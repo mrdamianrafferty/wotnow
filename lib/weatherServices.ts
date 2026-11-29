@@ -12,6 +12,5 @@ export {
   fetchOpenWeatherOneCall,
   fetchOpenWeatherForecast25,
   fetchOpenMeteoWeather,
-  fetchStormglassTides,
   normalizeWeatherFeatures
 } from './services/weatherService';

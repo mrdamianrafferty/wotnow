@@ -4,10 +4,7 @@ import { weatherMetrics } from '../../lib/monitoring/weatherMetrics';
 import { round1dp, round3dp } from '../../lib/utils/coordinates';
 import { fetchWorldTides, type WorldTidesResponse } from '../../lib/services/weatherService';
 
-// Simple in-memory cooldown to avoid hammering Stormglass when quota is hit
-let lastLimitedAt: number | null = null;
 // Basic in-memory cache to reduce duplicate requests during fast reloads
-const tideCache = new Map<string, { ts: number; data: unknown }>();
 const worldTidesCache = new Map<string, { ts: number; data: WorldTidesResponse }>();
 const noaaTidesCache = new Map<string, { ts: number; data: unknown }>();
 const TIDE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours for all tide sources (astronomically predictable)
@@ -142,65 +139,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
   
-  // Emergency fallback to Stormglass (paid, 1dp, 24h cache)
-  const apiKey = process.env.STORMGLASS_SECRET_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ success: false, error: 'No tide data available and Stormglass key not configured' });
-  }
-  
-  const sgKey = cacheKey(latNum, lonNum, 1);
-  const sgCached = tideCache.get(sgKey);
-  if (sgCached && now - sgCached.ts < TIDE_TTL_MS) {
-    console.log('🌊 Stormglass tide cache hit');
-    return res.status(200).json(sgCached.data);
-  }
-  
-  // If we recently saw a limit, short-circuit for 15 minutes
-  if (lastLimitedAt && Date.now() - lastLimitedAt < 15 * 60 * 1000) {
-    return res.status(200).json({ success: true, data: [], limited: true, status: 402, cached: true });
-  }
-  
-  const rlat = round1dp(latNum);
-  const rlon = round1dp(lonNum);
-  const url = `https://api.stormglass.io/v2/tide/extremes/point?lat=${rlat}&lng=${rlon}`;
-  
-  console.log('⚠️  [Tides] Falling back to Stormglass (PAID - EMERGENCY)');
-  const span = weatherMetrics.start('stormglass', 'tides', JSON.stringify({ lat: rlat, lon: rlon }));
-  
-  try {
-    const response = await fetch(url, {
-      headers: { Authorization: apiKey }
-    });
-
-    if (!response.ok) {
-      // Gracefully degrade on quota/rate errors
-      console.warn('🌊 Stormglass API response not OK:', response.status);
-      if (response.status === 402 || response.status === 429) {
-        lastLimitedAt = Date.now();
-      }
-      span?.failure(new Error(`HTTP ${response.status}`), { status: response.status });
-      const payload = { success: true, data: [] as unknown[], limited: true as const, status: response.status, source: 'stormglass' };
-      tideCache.set(sgKey, { ts: now, data: payload });
-      return res.status(200).json(payload);
-    }
-
-    const data: unknown = await response.json();
-    const items = (data as { data?: unknown[] })?.data;
-    console.log('🌊 Stormglass tide data received', { count: Array.isArray(items) ? items.length : 0 });
-
-    if (Array.isArray(items)) {
-      const payload = { success: true, data: items, source: 'stormglass' };
-      tideCache.set(sgKey, { ts: now, data: payload });
-      span?.success({ status: response.status });
-      return res.status(200).json(payload);
-    } else {
-      span?.failure(new Error('Invalid tide data payload'), { status: response.status });
-      return res.status(500).json({ success: false, error: 'Invalid tide data from Stormglass', details: data });
-    }
-  } catch (err: unknown) {
-    console.error('🌊 Stormglass tide fetch failed', err);
-    span?.failure(err);
-    const message = err instanceof Error ? err.message : String(err);
-    return res.status(500).json({ success: false, error: 'Tide fetch failed', details: message });
-  }
+  // No free source had tides for this point. Stormglass was the paid fallback
+  // until Nov 2026; callers already handle an empty list.
+  return res.status(200).json({ success: true, data: [], source: 'none' });
 }

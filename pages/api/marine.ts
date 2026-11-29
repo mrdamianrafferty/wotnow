@@ -7,11 +7,9 @@
  * 2. Met.no Ocean Forecast (free, Nordic seas & North Atlantic)
  * 3. NOAA CO-OPS (free, North American coastal waters)
  * 4. Open-Meteo Marine (free, global basic data)
- * 5. Stormglass (paid, last resort only)
  */
 
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { weatherMetrics } from '../../lib/monitoring/weatherMetrics';
 import { getSupabaseServerClient } from '../../lib/supabase/serverClient';
 import { round3dp, createCacheKey, COORDINATE_PRECISION } from '../../lib/utils/coordinates';
 import { withRateLimit } from '../../lib/utils/apiMiddleware';
@@ -19,7 +17,6 @@ import { openMeteoUrl, redactOpenMeteoError } from '../../lib/services/openMeteo
 
 const coordKey3dp = (lat: number, lon: number) => createCacheKey(lat, lon, COORDINATE_PRECISION.STANDARD);
 
-const STORMGLASS_API = 'https://api.stormglass.io/v2/weather/point';
 const METNO_OCEAN_API = 'https://api.met.no/weatherapi/oceanforecast/2.0/complete';
 const NOAA_COOPS_API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 
@@ -423,70 +420,6 @@ async function fetchFromOpenMeteo(lat: number, lon: number, _startISO: string, _
   }
 }
 
-/**
- * LAST RESORT: Fetch from Stormglass (paid API)
- * Only used when all free sources fail
- * Uses 1dp rounding (~11km) to minimize paid API calls
- */
-async function fetchFromStormglass(lat: number, lon: number, startISO: string, endISO: string, apiKey: string): Promise<{ hours: MarineDataHour[] } | null> {
-  const params = [
-    'windSpeed',
-    'windDirection',
-    'gust',
-    'currentSpeed',
-    'currentDirection',
-    'waveHeight',
-    'waveDirection',
-    'wavePeriod',
-    'swellHeight',
-    'swellDirection',
-    'swellPeriod',
-    'waterTemperature',
-    'visibility'
-  ].join(',');
-  
-  // Import at top of file would be better, but avoiding for minimal change
-  const round1dp = (n: number) => Math.round(n * 10) / 10;
-  const rlat = round1dp(lat);
-  const rlon = round1dp(lon);
-  
-  const url = `${STORMGLASS_API}?lat=${rlat}&lng=${rlon}&params=${params}&start=${encodeURIComponent(startISO)}&end=${encodeURIComponent(endISO)}`;
-  
-  const span = weatherMetrics.start('stormglass', 'marine', JSON.stringify({ lat: rlat, lon: rlon }));
-  
-  try {
-    const sgRes = await fetch(url, {
-      headers: {
-        'Authorization': apiKey
-      }
-    });
-    
-    if (!sgRes.ok) {
-      const errorText = await sgRes.text();
-      console.error('❌ Stormglass API Response:', errorText);
-      span?.failure(new Error(`HTTP ${sgRes.status}`), { status: sgRes.status });
-      return null;
-    }
-
-    const data = await sgRes.json();
-
-    if ((data as { errors?: unknown; message?: unknown })?.errors || (data as { message?: unknown })?.message) {
-      console.error('❌ Stormglass API returned an error:', (data as { errors?: unknown; message?: unknown }).errors || (data as { message?: unknown }).message);
-      span?.failure(new Error('Stormglass API error payload'), { status: sgRes.status });
-      return null;
-    }
-
-    console.log('⚠️  Stormglass: PAID API used (all free sources failed)');
-    span?.success({ status: sgRes.status });
-    return data;
-  } catch (error) {
-    const err = error as Error;
-    console.error('❌ Stormglass API Error:', err.stack || String(error));
-    span?.failure(err);
-    return null;
-  }
-}
-
 // ---------------------------------------------------------------------------
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -540,20 +473,6 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     result = await fetchFromOpenMeteo(rlat, rlon, startISO, endISO);
   }
   
-  // 5. LAST RESORT: Try Stormglass (paid, only when all free sources fail)
-  if (!result) {
-    const apiKey = process.env.STORMGLASS_SECRET_KEY;
-    if (!apiKey) {
-      console.error('❌ No data from free sources and Stormglass API key missing');
-      return res.status(500).json({ error: 'No marine data available' });
-    }
-    
-    const sgData = await fetchFromStormglass(rlat, rlon, startISO, endISO, apiKey);
-    if (sgData) {
-      result = { hours: sgData.hours || [], source: 'stormglass-paid' };
-    }
-  }
-
   // If we still have no data, return error
   if (!result || !result.hours) {
     console.error('❌ All data sources failed');

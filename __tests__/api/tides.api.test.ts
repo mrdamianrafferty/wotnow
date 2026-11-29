@@ -99,25 +99,6 @@ describe('GET /api/tides', () => {
   });
 
   describe('Basic Validation', () => {
-    it('should return 500 if STORMGLASS_SECRET_KEY is missing', async () => {
-      delete process.env.STORMGLASS_SECRET_KEY;
-
-      const { req, res } = createMocks({
-        method: 'GET',
-        query: {
-          lat: '50.0',
-          lon: '-5.0',
-        },
-      });
-
-      await handler(req, res);
-
-      expect(res._getStatusCode()).toBe(500);
-      const data = JSON.parse(res._getData());
-      expect(data).toHaveProperty('success', false);
-      expect(data).toHaveProperty('error');
-      expect(data.error).toContain('Stormglass key not configured');
-    });
 
     it('should return 400 if lat is invalid', async () => {
       const { req, res } = createMocks({
@@ -205,27 +186,6 @@ describe('GET /api/tides', () => {
       expect(Array.isArray(data.data)).toBe(true);
     });
 
-    it('should call Stormglass API with correct URL', async () => {
-      const coords = getUniqueCoords();
-      const { req, res } = createMocks({
-        method: 'GET',
-        query: coords,
-      });
-
-      await handler(req, res);
-
-      // Stormglass is the fallback after WorldTides returns null
-      // It should be called with rounded coordinates (1dp for Stormglass)
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('https://api.stormglass.io/v2/tide/extremes/point'),
-        expect.objectContaining({
-          headers: {
-            Authorization: 'test-stormglass-key',
-          },
-        })
-      );
-    });
-
     it('should include tide extremes data', async () => {
       const { req, res } = createMocks({
         method: 'GET',
@@ -248,21 +208,6 @@ describe('GET /api/tides', () => {
       }
     });
 
-    it('should handle multiple tide extremes', async () => {
-      const { req, res } = createMocks({
-        method: 'GET',
-        query: {
-          lat: '50.0',
-          lon: '-5.0',
-        },
-      });
-
-      await handler(req, res);
-
-      expect(res._getStatusCode()).toBe(200);
-      const data = JSON.parse(res._getData());
-      expect(data.data.length).toBeGreaterThan(0);
-    });
   });
 
   describe('Caching Behavior', () => {
@@ -326,170 +271,6 @@ describe('GET /api/tides', () => {
     });
   });
 
-  describe('Error Handling', () => {
-    it('should handle Stormglass 402 (payment required) gracefully', async () => {
-      (global.fetch as jest.Mock).mockResolvedValueOnce({
-        ok: false,
-        status: 402,
-        json: async () => ({ error: 'Payment required' }),
-      });
-
-      const { req, res } = createMocks({
-        method: 'GET',
-        query: {
-          lat: '50.402',
-          lon: '-5.402',
-        },
-      });
-
-      await handler(req, res);
-
-      // Should return 200 with empty data and limited flag
-      expect(res._getStatusCode()).toBe(200);
-      const data = JSON.parse(res._getData());
-      expect(data).toHaveProperty('success', true);
-      expect(data).toHaveProperty('data');
-      expect(Array.isArray(data.data)).toBe(true);
-      expect(data.data.length).toBe(0);
-      expect(data).toHaveProperty('limited', true);
-      expect(data).toHaveProperty('status', 402);
-    });
-
-    it('should handle Stormglass 429 (rate limit) gracefully', async () => {
-      await jest.isolateModulesAsync(async () => {
-        jest.doMock('../../lib/monitoring/weatherMetrics', () => ({
-          weatherMetrics: { start: jest.fn(() => ({ success: jest.fn(), failure: jest.fn() })) },
-        }));
-        jest.doMock('../../lib/services/weatherService', () => ({
-          fetchWorldTides: jest.fn().mockResolvedValue(null),
-        }));
-
-        process.env.STORMGLASS_SECRET_KEY = 'test-key';
-        global.fetch = jest.fn().mockResolvedValue({
-          ok: false,
-          status: 429,
-          json: async () => ({ error: 'Too many requests' }),
-        });
-
-        const freshHandler = (await import('../../pages/api/tides')).default;
-        const { createMocks: createMocksFresh } = await import('node-mocks-http');
-
-        const { req, res } = createMocksFresh({
-          method: 'GET',
-          query: { lat: '54.5', lon: '-6.5' },
-        });
-
-        await freshHandler(req, res);
-
-        // Should return 200 with empty data and limited flag
-        expect(res._getStatusCode()).toBe(200);
-        const data = JSON.parse(res._getData());
-        expect(data).toHaveProperty('success', true);
-        expect(data).toHaveProperty('data');
-        expect(Array.isArray(data.data)).toBe(true);
-        expect(data.data.length).toBe(0);
-        expect(data).toHaveProperty('limited', true);
-        expect(data).toHaveProperty('status', 429);
-      });
-    });
-
-    it('should handle fetch errors', async () => {
-      // Use isolateModules to get fresh module state (clears caches)
-      await jest.isolateModulesAsync(async () => {
-        // Re-mock dependencies inside isolated context
-        jest.doMock('../../lib/monitoring/weatherMetrics', () => ({
-          weatherMetrics: { start: jest.fn(() => ({ success: jest.fn(), failure: jest.fn() })) },
-        }));
-        jest.doMock('../../lib/services/weatherService', () => ({
-          fetchWorldTides: jest.fn().mockResolvedValue(null),
-        }));
-
-        process.env.STORMGLASS_SECRET_KEY = 'test-key';
-        global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
-
-        const freshHandler = (await import('../../pages/api/tides')).default;
-        const { createMocks: createMocksFresh } = await import('node-mocks-http');
-
-        const { req, res } = createMocksFresh({
-          method: 'GET',
-          query: { lat: '51.5', lon: '-3.5' },
-        });
-
-        await freshHandler(req, res);
-
-        expect(res._getStatusCode()).toBe(500);
-        const data = JSON.parse(res._getData());
-        expect(data).toHaveProperty('success', false);
-        expect(data).toHaveProperty('error');
-      });
-    });
-
-    it('should handle invalid response data structure', async () => {
-      await jest.isolateModulesAsync(async () => {
-        jest.doMock('../../lib/monitoring/weatherMetrics', () => ({
-          weatherMetrics: { start: jest.fn(() => ({ success: jest.fn(), failure: jest.fn() })) },
-        }));
-        jest.doMock('../../lib/services/weatherService', () => ({
-          fetchWorldTides: jest.fn().mockResolvedValue(null),
-        }));
-
-        process.env.STORMGLASS_SECRET_KEY = 'test-key';
-        global.fetch = jest.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ invalid: 'structure' }),
-        });
-
-        const freshHandler = (await import('../../pages/api/tides')).default;
-        const { createMocks: createMocksFresh } = await import('node-mocks-http');
-
-        const { req, res } = createMocksFresh({
-          method: 'GET',
-          query: { lat: '52.5', lon: '-4.5' },
-        });
-
-        await freshHandler(req, res);
-
-        expect(res._getStatusCode()).toBe(500);
-        const data = JSON.parse(res._getData());
-        expect(data).toHaveProperty('success', false);
-        expect(data).toHaveProperty('error');
-      });
-    });
-
-    it('should handle non-array data field', async () => {
-      await jest.isolateModulesAsync(async () => {
-        jest.doMock('../../lib/monitoring/weatherMetrics', () => ({
-          weatherMetrics: { start: jest.fn(() => ({ success: jest.fn(), failure: jest.fn() })) },
-        }));
-        jest.doMock('../../lib/services/weatherService', () => ({
-          fetchWorldTides: jest.fn().mockResolvedValue(null),
-        }));
-
-        process.env.STORMGLASS_SECRET_KEY = 'test-key';
-        global.fetch = jest.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ data: 'not-an-array' }),
-        });
-
-        const freshHandler = (await import('../../pages/api/tides')).default;
-        const { createMocks: createMocksFresh } = await import('node-mocks-http');
-
-        const { req, res } = createMocksFresh({
-          method: 'GET',
-          query: { lat: '53.5', lon: '-5.5' },
-        });
-
-        await freshHandler(req, res);
-
-        expect(res._getStatusCode()).toBe(500);
-        const data = JSON.parse(res._getData());
-        expect(data).toHaveProperty('success', false);
-      });
-    });
-  });
-
   describe('Coordinate Handling', () => {
     it('should accept valid latitude range', async () => {
       const coords = [
@@ -546,56 +327,6 @@ describe('GET /api/tides', () => {
     });
   });
 
-  describe('Cooldown Period', () => {
-    it('should implement 15-minute cooldown after quota limit', async () => {
-      // First request hits 402
-      (global.fetch as jest.Mock).mockResolvedValueOnce({
-        ok: false,
-        status: 402,
-        json: async () => ({ error: 'Payment required' }),
-      });
-
-      const { req: req1, res: res1 } = createMocks({
-        method: 'GET',
-        query: {
-          lat: '50.999',
-          lon: '-5.999',
-        },
-      });
-
-      await handler(req1, res1);
-
-      expect(res1._getStatusCode()).toBe(200);
-      const data1 = JSON.parse(res1._getData());
-      expect(data1).toHaveProperty('success', true);
-      expect(data1).toHaveProperty('limited', true);
-
-      // Immediately after, second request should short-circuit without calling API
-      const fetchCallsBefore = (global.fetch as jest.Mock).mock.calls.length;
-
-      const { req: req2, res: res2 } = createMocks({
-        method: 'GET',
-        query: {
-          lat: '51.999',
-          lon: '-6.999',
-        },
-      });
-
-      await handler(req2, res2);
-
-      const fetchCallsAfter = (global.fetch as jest.Mock).mock.calls.length;
-
-      expect(res2._getStatusCode()).toBe(200);
-      const data2 = JSON.parse(res2._getData());
-      expect(data2).toHaveProperty('success', true);
-      expect(data2).toHaveProperty('limited', true);
-      expect(data2).toHaveProperty('cached', true);
-
-      // Should not have made another fetch call
-      expect(fetchCallsAfter).toBe(fetchCallsBefore);
-    });
-  });
-
   describe('Response Structure', () => {
     it('should return valid JSON', async () => {
       const { req, res } = createMocks({
@@ -626,6 +357,24 @@ describe('GET /api/tides', () => {
       const data = JSON.parse(res._getData());
       expect(data).toHaveProperty('success');
       expect(typeof data.success).toBe('boolean');
+    });
+
+    it('returns an empty list without calling Stormglass when no free source has tides', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+
+      const { req, res } = createMocks({
+        method: 'GET',
+        query: { lat: '10.123', lon: '20.456' },
+      });
+
+      await handler(req, res);
+
+      expect(res._getStatusCode()).toBe(200);
+      const data = JSON.parse(res._getData());
+      expect(data.success).toBe(true);
+      expect(data.data).toEqual([]);
+      const calledUrls = (global.fetch as jest.Mock).mock.calls.map(c => String(c[0]));
+      expect(calledUrls.some(u => u.includes('stormglass'))).toBe(false);
     });
 
     it('should return empty array when no tides available', async () => {
