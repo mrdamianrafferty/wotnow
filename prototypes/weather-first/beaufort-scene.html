@@ -1329,10 +1329,18 @@ function buildLedger(L, d) {
     hrs.forEach((q, i) => { if (q.uv != null && q.uv >= 3) inkShape(v, [[X(i), 84], [X(i + 1), 84], [X(i + 1), 90], [X(i), 90]], '#e3a92b', seedBase + i * 3, { w: .8 }); });
     LM.sunDot = mk('circle', { r: 8, fill: PENCIL.sun, stroke: PENCIL.ink, 'stroke-width': 1.3 }, v); LM.skyX = X; LM.skyY = y0; LM.arc = d;
     const r1 = mk('text', { x: X(d.rise), y: 70, 'text-anchor': 'middle', 'font-size': 9.5 }, v); r1.textContent = hh2(d.rise); const r2 = mk('text', { x: X(d.set), y: 70, 'text-anchor': 'middle', 'font-size': 9.5 }, v); r2.textContent = hh2(d.set); }
-  /* air: fine particles as a row of dots against the WHO limit, when we have them */
-  if (DATA.air) { const a = sec(root, 'air', L.air), v = a.querySelector('svg'); LM.airDots = [];
-    for (let i = 0; i < 30; i++) { const c = mk('circle', { cx: 22 + (i % 15) * 20, cy: 28 + Math.floor(i / 15) * 30, r: 6.5, fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.1, 'stroke-dasharray': i < 15 ? '' : '2 3' }, v); LM.airDots.push(c); }
-    const t = mk('text', { x: 322, y: 94, 'text-anchor': 'end', 'font-size': 9.5 }, v); t.textContent = 'WHO 15'; }
+  /* air: how far you can see. Three ranges of hills; fine particles thicken a haze that swallows the far ones first. A pencil gauge underneath marks the WHO limit. */
+  if (DATA.air) { const a = sec(root, 'air', L.air), v = a.querySelector('svg'), band = (base, amp, ph, bot) => { const q = []; for (let x = 4; x <= 326; x += 8) q.push([x, base + Math.sin(x / 41 + ph) * amp + Math.sin(x / 17 + ph * 2) * amp * .25]); q.push([326, bot], [4, bot]); return q; };
+    inkShape(v, band(26, 9, 1.2, 66), '#b9c8b0', seedBase + 31, { w: 1 });
+    LM.haze = [mk('rect', { x: 0, y: 8, width: 330, height: 60, fill: '#e9e2d3', opacity: 0 }, v)];
+    inkShape(v, band(40, 8, 3.1, 66), '#9db98e', seedBase + 33, { w: 1.1 });
+    LM.haze.push(mk('rect', { x: 0, y: 22, width: 330, height: 46, fill: '#e9e2d3', opacity: 0 }, v));
+    inkShape(v, band(55, 6, 5.2, 70), '#6f9a5f', seedBase + 35, { w: 1.2 });
+    const gx = (c) => 20 + Math.min(30, c) / 30 * 290;
+    mk('path', { d: rgh([[gx(0), 84], [gx(30), 84]], seedBase + 37, .8), stroke: PENCIL.ink, 'stroke-width': 1.2, fill: 'none' }, v);
+    mk('path', { d: rgh([[gx(15), 79], [gx(15), 90]], seedBase + 38, .5), stroke: PENCIL.ink, 'stroke-width': 1.4, fill: 'none' }, v);
+    const wt = mk('text', { x: gx(15), y: 78, 'text-anchor': 'middle', 'font-size': 9.5 }, v); wt.textContent = 'WHO 15';
+    LM.airMark = mk('path', { d: 'M0 90 L-5 98 L5 98 Z', fill: PENCIL.moss, stroke: PENCIL.ink, 'stroke-width': 1 }, v); LM.gx = gx; }
   /* after dark: the moon in its real phase */
   { const a = sec(root, 'night', L.night), v = a.querySelector('svg'), p = moonPhase(d.date), g = mk('g', { transform: 'translate(165 48)' }, v);
     mk('circle', { r: 30, fill: '#2b3558', opacity: .8, transform: 'translate(1.5 1.2)' }, g);
@@ -1364,8 +1372,11 @@ function updLedger(L, d) {
     let uvTxt = '', uvMax = 0, uvH = 0; hrs.forEach((q, i) => { if (q.uv != null && q.uv > uvMax) { uvMax = q.uv; uvH = i; } }); if (uvMax >= 3) uvTxt = L.uvs(Math.round(uvMax), hh2(uvH));
     set('sky', L.daylight(hh2(d.rise), hh2(d.set), `${Math.floor(len / 60)} h ${len % 60} min`) + uvTxt, `${(100 - r.cover).toFixed(0)}% ${lang === 'es' ? 'despejado' : 'clear'}`); }
   /* air */
-  if (DATA.air && $('sec-air')) { const pm = DATA.air[state.day * 24 + Math.floor(hr)]; $('sec-air').style.display = pm == null ? 'none' : ''; if (pm != null) { const v = Math.round(pm); LM.airDots.forEach((c, i) => { c.setAttribute('fill', i < v ? (i < 15 ? PENCIL.moss : PENCIL.warm) : 'none'); c.setAttribute('fill-opacity', .75); });
-    set('air', L.airs(v, v <= 15), `PM2.5 ${pm.toFixed(1)} µg/m³`); } }
+  if (DATA.air && $('sec-air')) { const pm = window.AIR_TEST ?? DATA.air[state.day * 24 + Math.floor(hr)]; $('sec-air').style.display = pm == null ? 'none' : '';
+    if (pm != null) { const v = Math.round(pm);
+      LM.haze[0].setAttribute('opacity', Math.min(.92, pm / 18).toFixed(2)); LM.haze[1].setAttribute('opacity', Math.min(.7, pm / 40).toFixed(2));
+      LM.airMark.setAttribute('transform', `translate(${LM.gx(pm).toFixed(1)} 0)`); LM.airMark.setAttribute('fill', pm <= 15 ? PENCIL.moss : PENCIL.warm);
+      set('air', L.airs(v, v <= 15), `PM2.5 ${pm.toFixed(1)} µg/m³`); } }
   /* moon */
   set('night', `${LM.moon.name}, ${L.lit(LM.moon.lp)}`, L.up(LM.moon.up[0], LM.moon.up[1]) + ' (≈)');
 }
