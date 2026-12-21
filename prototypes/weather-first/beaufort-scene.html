@@ -99,7 +99,7 @@
   .cloud { will-change: transform; }
   @keyframes drift { from { transform: translateX(-190px); } to { transform: translateX(430px); } }
 
-  .puff { transform-box: fill-box; transform-origin: center; opacity: 0;
+  .puff { transform-box: fill-box; transform-origin: center; opacity: 0; stroke: rgba(60,54,50,.55); stroke-width: 1.3px; vector-effect: non-scaling-stroke;
           animation: puff var(--pdur, 5s) linear infinite;
           animation-delay: calc(var(--i) * var(--pdur, 5s) / -10); }
   @keyframes puff {
@@ -353,11 +353,11 @@
 
         <!-- smoke -->
         <g id="smoke" fill="var(--smoke)">
-          <circle class="puff" style="--i:0" cx="197" cy="262" r="9"/><circle class="puff" style="--i:1" cx="197" cy="262" r="7"/>
-          <circle class="puff" style="--i:2" cx="197" cy="262" r="9"/><circle class="puff" style="--i:3" cx="197" cy="262" r="7"/>
-          <circle class="puff" style="--i:4" cx="197" cy="262" r="9"/><circle class="puff" style="--i:5" cx="197" cy="262" r="7"/>
-          <circle class="puff" style="--i:6" cx="197" cy="262" r="9"/><circle class="puff" style="--i:7" cx="197" cy="262" r="7"/>
-          <circle class="puff" style="--i:8" cx="197" cy="262" r="9"/><circle class="puff" style="--i:9" cx="197" cy="262" r="7"/>
+          <circle class="puff" style="--i:0" cx="197" cy="262" r="11"/><circle class="puff" style="--i:1" cx="197" cy="262" r="9"/>
+          <circle class="puff" style="--i:2" cx="197" cy="262" r="11"/><circle class="puff" style="--i:3" cx="197" cy="262" r="9"/>
+          <circle class="puff" style="--i:4" cx="197" cy="262" r="11"/><circle class="puff" style="--i:5" cx="197" cy="262" r="9"/>
+          <circle class="puff" style="--i:6" cx="197" cy="262" r="11"/><circle class="puff" style="--i:7" cx="197" cy="262" r="9"/>
+          <circle class="puff" style="--i:8" cx="197" cy="262" r="11"/><circle class="puff" style="--i:9" cx="197" cy="262" r="9"/>
         </g>
 
         <!-- the oak: built in JS so every clump is its own lumpy shape -->
@@ -606,7 +606,7 @@ const C = {
   flAmp:      [0, 0, .5, 1, 1.5, 1.9, 2.3, 2.6, 2.9, 3.2, 3.4, 3.6, 3.8],    // px, leaf shiver
   smokeLen:   [124, 120, 104, 84, 64, 50, 42, 36, 31, 27, 24, 22, 20],
   smokeAngle: [0, 9, 24, 40, 54, 64, 71, 77, 81, 84, 86, 87, 88],
-  smokeOp:    [.95, .92, .88, .82, .74, .66, .58, .5, .42, .36, .3, .3, .3],
+  smokeOp:    [1, 1, .96, .9, .84, .76, .68, .6, .52, .46, .4, .4, .4],
   smokeEnd:   [1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.4, 3.4],
   flagDroop:  [88, 72, 46, 22, 8, 0, 0, 0, 0, 0, 0, 0, 0],
   flagAmp:    [0, 2, 4, 6, 8, 9, 10, 11, 12, 12, 13, 13, 14],
@@ -661,7 +661,7 @@ function params(kmh) {
   const ov = clamp01((cov - .4) / .4);
   const sky = [mix(mix(mix([188, 217, 234], [74, 89, 99], dd), mix([176, 184, 190], [78, 90, 98], dd), ov), [199, 205, 209], lg), mix(mix(mix([234, 241, 236], [138, 151, 156], dd), mix([214, 219, 221], [140, 150, 155], dd), ov), [228, 231, 232], lg)];
   const cloud = mix([255, 255, 255], [128, 138, 144], dd);
-  const smoke = mix([188, 194, 197], [118, 124, 129], d);
+  const smoke = mix([138, 144, 150], [176, 182, 188], d);
   const wet = WX.rain >= .15;                                          // wet and not too windy: the umbrella goes up
   const pose = wet && POSE[f] === 'stroll' ? 'brolly' : POSE[f];
   /* her umbrella: tilt range per pose (deg, positive = downwind) */
