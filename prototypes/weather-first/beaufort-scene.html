@@ -152,6 +152,30 @@
   @keyframes pop { from { transform: skewX(var(--pop-lo, 0deg)); } to { transform: skewX(var(--pop-hi, 0deg)); } }
   .fall.down .pop { animation: none; }
 
+  /* the beach: shown instead of the cottage, trees and washing line at a coast */
+  .bch { display: none; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
+  .pen { transform-box: fill-box; transform-origin: 0 50%; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
+  .wrow-bob { animation: wbob calc(var(--wp, 8) * 1s) ease-in-out infinite; }
+  .wdrift { animation: wdrift var(--wdur, 9s) linear infinite; }
+  .capf { transform-box: fill-box; transform-origin: 50% 100%; animation: capf 3s ease-in-out infinite; }
+  .rock { transform-box: fill-box; transform-origin: 50% 100%; animation: rock calc(var(--wp, 8) * .9s) ease-in-out infinite alternate; }
+  .heel { transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(calc(var(--wk, 0) * 11deg)); }
+  .bwave { animation: wsurge calc(var(--wp, 8) * 1s) ease-in-out infinite; }
+  .plume { animation: plume calc(var(--wp, 8) * .55s) ease-in-out infinite alternate; }
+  .surge { animation: surge calc(var(--wp, 8) * .7s) ease-in-out infinite; }
+  .bsm { animation: bsmoke 3s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  .streak { transform-box: fill-box; transform-origin: 0 50%; animation: streak 2.4s linear infinite; }
+  .sprayd { animation: sprayd 1.8s linear infinite; }
+  @keyframes wbob { 0%, 100% { transform: translateY(calc(var(--wa, .4) * -2.2px)); } 50% { transform: translateY(calc(var(--wa, .4) * 2.2px)); } }
+  @keyframes wdrift { to { transform: translateX(calc(var(--lam) * 1px)); } }
+  @keyframes capf { 0%, 100% { opacity: 0; transform: scale(calc(.5 * var(--capk, 1))); } 40%, 60% { opacity: 1; transform: scale(calc(1.1 * var(--capk, 1))); } }
+  @keyframes rock { from { transform: rotate(calc(var(--wa, .4) * -6deg - 1deg)); } to { transform: rotate(calc(var(--wa, .4) * 6deg + 1deg)); } }
+  @keyframes wsurge { 0%, 100% { transform: skewX(calc(var(--wk, 0) * -14deg)) scale(1, calc(.35 + var(--wa, .4) * 1.1)); } 50% { transform: skewX(calc(var(--wk, 0) * -14deg)) scale(1, calc(.45 + var(--wa, .4) * 1.35)); } }
+  @keyframes plume { from { transform: rotate(calc(6deg + var(--wk, 0) * 30deg)) scale(calc(.4 + var(--wa, .4) * .8), calc(.45 + var(--wa, .4) * .9)); } to { transform: rotate(calc(12deg + var(--wk, 0) * 38deg)) scale(calc(.45 + var(--wa, .4) * .9), calc(.6 + var(--wa, .4) * 1.15)); } }
+  @keyframes surge { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(calc(var(--wa, .4) * 9px + 3px)); opacity: .45; } }
+  @keyframes bsmoke { 0% { transform: translate(0, 0) scale(.6); opacity: .7; } 100% { transform: translate(16px, -12px) scale(1.7); opacity: 0; } }
+  @keyframes streak { 0% { transform: translateX(-20px) scaleX(var(--fsl, 1)); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateX(56px) scaleX(var(--fsl, 1)); opacity: 0; } }
+  @keyframes sprayd { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(34px, -16px); opacity: 0; } }
   .flag { transform-origin: 306px 252px; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
   @keyframes flag { from { transform: rotate(var(--flag-lo, 88deg)); } to { transform: rotate(var(--flag-hi, 88deg)); } }
   .ripple { transform-box: fill-box; transform-origin: 0 50%; animation: ripple calc(var(--fperiod, 2s) * .55) ease-in-out infinite alternate; }
@@ -393,6 +417,7 @@
           <g transform="translate(0 112)"><g class="bird bat" style="--bp:-0.3;--bk:.62;"><g class="zig" style="--zd:-1.50s"><path class="bwing" d="M0 0 C-3 -5 -8 -4 -10 0 Q-7 -1.4 -5 1.2 Q-3 -.8 0 1.2 Q3 -.8 5 1.2 Q7 -1.4 10 0 C8 -4 3 -5 0 0Z" fill="#1c1a26" stroke="#cfc8e0" stroke-width=".7" stroke-linejoin="round" style="--bfd:-0.90s"/><ellipse cx="0" cy="1" rx="1.6" ry="2.2" fill="#1c1a26" stroke="#cfc8e0" stroke-width=".6"/></g></g></g>
           <g transform="translate(0 80)"><g class="bird bat" style="--bp:-0.62;--bk:.9;"><g class="zig" style="--zd:-3.10s"><path class="bwing" d="M0 0 C-3 -5 -8 -4 -10 0 Q-7 -1.4 -5 1.2 Q-3 -.8 0 1.2 Q3 -.8 5 1.2 Q7 -1.4 10 0 C8 -4 3 -5 0 0Z" fill="#1c1a26" stroke="#cfc8e0" stroke-width=".7" stroke-linejoin="round" style="--bfd:-1.86s"/><ellipse cx="0" cy="1" rx="1.6" ry="2.2" fill="#1c1a26" stroke="#cfc8e0" stroke-width=".6"/></g></g></g>
         </g>
+<g class="cott">
         <g filter="url(#rough)">
           <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 530 L0 530Z" fill="#9fc3a2" stroke="#2a2622" stroke-width="2"/>
           <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 530 L0 530Z" fill="#b9d5a8" stroke="#2a2622" stroke-width="2"/>
@@ -435,8 +460,10 @@
             <g font-family="Georgia,serif" font-style="italic" font-size="6" fill="#2a2622"><text class="zz" x="-2" y="-12" style="--zd:0s">z</text><text class="zz" x="1" y="-14" style="--zd:-1.1s">z</text><text class="zz" x="4" y="-16" style="--zd:-2.2s">Z</text></g>
           </g>
         </g></g>
+</g><!-- /cott -->
+        <g class="bch" id="bch"></g>
         <!-- the werewolf: stands on the hilltop and howls, at midnight under a full moon only -->
-        <g transform="translate(284 268.6) scale(.095) translate(-260 -494)" style="opacity:var(--wolf,0);transition:opacity 1s"><g class="howl">
+        <g id="wolfg" transform="translate(284 268.6) scale(.095) translate(-260 -494)" style="opacity:var(--wolf,0);transition:opacity 1s"><g class="howl">
           <path d="M222 16 L240 20 L252 40 L268 54 L292 62 L318 80 L340 96 L316 104 L330 128 L344 168 L342 204 L330 230 L338 258 L354 288 L384 282 L410 258 L430 232 L440 214 L452 188 L442 198 L442 184 L432 200 L426 186 L420 206 L412 228 L394 246 L368 254 L344 262 L326 284 L306 312 L326 350 L350 364 L358 382 L354 424 L372 462 L398 482 L392 494 L368 490 L334 488 L350 466 L344 432 L326 402 L296 378 L262 372 L232 380 L218 410 L210 440 L188 468 L150 488 L130 490 L122 472 L148 466 L176 446 L190 410 L194 388 L160 386 L128 383 L134 366 L170 340 L196 300 L206 262 L196 236 L172 238 L130 240 L108 224 L98 202 L96 186 L110 190 L120 204 L128 198 L124 214 L136 222 L170 226 L198 212 L200 184 L214 162 L226 150 L236 126 L240 100 L236 70 L226 40Z" fill="#14131a" stroke="#14131a" stroke-width="5" stroke-linejoin="round"/>
           <circle cx="272" cy="64" r="5" fill="#f6e24a"/>
         </g></g>
@@ -446,6 +473,7 @@
           <g class="mist" style="--md:70s"><ellipse cx="120" cy="275" rx="170" ry="26" fill="url(#fogblob)"/></g>
           <g class="mist" style="--md:90s;animation-direction:alternate-reverse"><ellipse cx="260" cy="315" rx="170" ry="24" fill="url(#fogblob)"/></g>
         </g>
+<g class="cott">
         <!-- slates missing from the roof (F9+) -->
         <g class="gap" fill="#2f2926">
           <path d="M141 292 l12 0 l-2 6 l-12 0z"/><path d="M168 280 l11 0 l-2 6 l-11 0z"/><path d="M183 291 l12 0 l-2 6 l-12 0z"/><path d="M155 272 l9 0 l-1.5 5 l-9 0z"/>
@@ -497,11 +525,13 @@
         <g class="flag"><g transform="translate(306 252) scale(.68)"><g class="ripple">
           <path d="M0 0 Q18 -5 36 2 T70 3 L66 21 Q48 27 30 20 T0 24 Z" fill="#c58a1a" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
         </g></g></g>
+</g><!-- /cott -->
 
         <g style="opacity:calc(var(--fog,0) * .55)">
           <rect y="250" width="360" height="190" fill="url(#fogv)"/>
           <g class="mist" style="--md:55s;animation-direction:alternate-reverse"><ellipse cx="170" cy="340" rx="190" ry="22" fill="url(#fogblob)"/></g>
         </g>
+<g class="cott">
         <!-- foreground: path, ground, grass -->
         <g filter="url(#rough)">
           <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 530 L0 530Z" fill="#a9c79a" stroke="#2a2622" stroke-width="2"/>
@@ -532,6 +562,7 @@
           <g class="peck"><circle cx="-4" cy="-7.4" r="2.7" fill="#a26a3c" stroke="#2a2622" stroke-width="1.2"/><path d="M-6.6 -7.2 L-9.4 -6.4 L-6.6 -5.6Z" fill="#e3a92b" stroke="#2a2622" stroke-width=".8" stroke-linejoin="round"/><circle cx="-4.6" cy="-7.8" r=".6" fill="#2a2622"/></g>
         </g></g></g>
         </g>
+</g><!-- /cott -->
         <!-- HER. Facing left, into the wind; feet at the origin. Drawn at the path. -->
         <g id="walker" transform="translate(300 413)">
           <g class="lean" id="lean">
@@ -621,6 +652,7 @@
         </g>
 
         <rect width="360" height="530" fill="#101a3a" mask="url(#tintmask)" style="opacity:calc(var(--night,0) * .55)" pointer-events="none"/>
+<g class="cott">
         <g style="opacity:calc(var(--night,0) * (1 - var(--peek,0)))"><rect x="132" y="322" width="22" height="22" fill="#ffd978" stroke="#2a2622" stroke-width="2"/><path d="M143 322 v22 M132 333 h22" stroke="#2a2622" stroke-width="1.6"/></g>
         <!-- the cat: glowing eyes at night on the roof; in the window when it is wet -->
         <g transform="translate(137 284)" style="opacity:calc(var(--night,0) * var(--cat-out,1) * (1 - var(--cat-sleep,0) * var(--day,1)));transition:opacity .6s"><circle cx="-2.2" cy="-15.7" r="3" fill="#f6e24a" opacity=".32"/><circle cx="2.2" cy="-15.7" r="3" fill="#f6e24a" opacity=".32"/><circle cx="-2.2" cy="-15.7" r="1.2" fill="#f6e24a"/><circle cx="2.2" cy="-15.7" r="1.2" fill="#f6e24a"/></g>
@@ -630,6 +662,7 @@
           <ellipse cx="141" cy="338.4" rx=".8" ry="1.1" fill="#2a2622"/><ellipse cx="145" cy="338.4" rx=".8" ry="1.1" fill="#2a2622"/>
           <path d="M142.3 340.4 L143.7 340.4 L143 341.3Z" fill="#d9777a"/>
         </g>
+</g><!-- /cott -->
         <g id="flyers"></g>
         <g id="precip"><g class="rain" id="rainG"></g><g class="snow" id="snowG"></g></g>
         <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="530" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
@@ -677,7 +710,7 @@
         <select id="place" hidden></select><span id="tbstatus" class="tbstatus"></span></div>
       <div class="week" id="week"></div>
       <div class="parts" id="parts"></div>
-      <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button></div>
+      <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button><button id="groundBtn" style="display:none"></button></div>
       <p class="tbnums" id="tbnums"></p>
     </div>
 
@@ -877,6 +910,7 @@ function params(kmh) {
       '--wl-lo': (-Math.min(82, kmh * 1.5) - Math.min(18, 2 + kmh * .4) * .6).toFixed(1) + 'deg', '--wl-hi': (-Math.min(82, kmh * 1.5) + Math.min(18, 2 + kmh * .4)).toFixed(1) + 'deg',
       '--wl-p': Math.max(.32, 2.2 - kmh * .035).toFixed(2) + 's',
       /* birds: soar across on calm dry days, faster with the wind, sheltering when it is wet or blowing hard */
+      '--wk': Math.min(1, kmh / 80).toFixed(2),
       '--birds-on': (kmh < 38 && WX.rain < .15 && WX.snow < .15 && WX.fog < .6) ? '1' : '0',
       '--bdur': (430 / (22 + kmh * 1.4) / .55).toFixed(1) + 's',
       /* the cat: out on the roof unless wet or windy; asleep when it is calm and clear */
@@ -1125,6 +1159,7 @@ function apply() {
   $('kmhLabel').textContent = `${Math.round(kmh)} km/h`;
   $('dirLabel').textContent = `${pt} (${from}°)`;
   $('debug').textContent = JSON.stringify({ kmh, force: f, pose: p.pose, leaves: p.leaves, twigs: p.twigs, slates: p.slates, poplarDown: p.poplarDown, ...p.vars }, null, 1);
+  try { if (window.seaScene) window.seaScene(); } catch (e) { window.__seaErr = e.message + ' ' + String(e.stack || '').split('\n')[1]; }
 }
 
 function setWind(kmh, from) { $('kmh').value = kmh; if (from !== undefined) $('dir').value = from; apply(); }
@@ -1599,7 +1634,8 @@ const LT = {
     seas: (w, h, hi, t, c) => h < .1 ? `${w}: hardly a ripple` : `${w}: waves ${hi}${t >= 10 ? ', long and slow' : t <= 5 ? ', short and choppy' : ''}, coming from the ${c}`,
     seatw: ['very cold', 'cold', 'cool', 'mild', 'warm', 'very warm'], seatemp: (w, t) => `The water is ${w}, ${t}°`,
     tidew: (up, when) => `The tide is ${up ? 'coming in' : 'going out'}, ${up ? 'high' : 'low'} water ${when}`,
-    seaf: (h, t, sst) => `Waves ${h} m${t ? ` every ${t} s` : ''}${sst != null ? ` · sea ${sst}°` : ''} · tide from a coarse sea model, not tide tables`,
+    seaf: (h, t, sst, wt) => `Waves ${h} m${t ? ` every ${t} s` : ''}${sst != null ? ` · sea ${sst}°` : ''} · ${wt ? 'tide: worldtides.info, a prediction and not for navigation' : 'tide from a coarse sea model, not tide tables'}`,
+    seab: ['The sea is like glass', 'Small ripples, no foam', 'Small wavelets with glassy crests', 'A few white horses', 'Fairly frequent white horses', 'Many white horses and a little spray', 'White foam on the crests, spray flying', 'The sea heaps up, foam blowing in streaks', 'Streaks of foam, spray blowing hard', 'Dense foam, crests toppling over', 'The sea looks white with foam', 'The sea is covered in foam', 'The air is full of foam and spray'],
     ph: ['No moon tonight (new moon)', 'A thin moon, growing', 'Half moon, growing', 'Nearly full, growing', 'Full moon', 'Nearly full, shrinking', 'Half moon, shrinking', 'A thin moon, shrinking'], lit: (p) => `${p}% of it lit`, up: (a, b) => `Up from around ${halfClock(a, 'en')} to ${halfClock(b, 'en')}`, unit: 'km/h',
     cmp: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] },
   es: { temperature: 'Temperatura', wind: 'Viento', rain: 'Lluvia', sky: 'Cielo y luz', air: 'Aire', sea: 'Mar', tideT: 'marea', night: 'Después del anochecer', low: 'mín.', high: 'máx.', now: 'ahora',
@@ -1618,7 +1654,8 @@ const LT = {
     seas: (w, h, hi, t, c) => h < .1 ? `${w}: apenas una ondulación` : `${w}: olas ${hi}${t >= 10 ? ', largas y lentas' : t <= 5 ? ', cortas y picadas' : ''}, del ${c}`,
     seatw: ['muy fría', 'fría', 'fresca', 'templada', 'cálida', 'muy cálida'], seatemp: (w, t) => `El agua está ${w}, ${t}°`,
     tidew: (up, when) => `La marea está ${up ? 'subiendo, pleamar' : 'bajando, bajamar'} (${when})`,
-    seaf: (h, t, sst) => `Olas ${h} m${t ? ` cada ${t} s` : ''}${sst != null ? ` · mar ${sst}°` : ''} · marea de un modelo marino aproximado, no de tablas de mareas`,
+    seaf: (h, t, sst, wt) => `Olas ${h} m${t ? ` cada ${t} s` : ''}${sst != null ? ` · mar ${sst}°` : ''} · ${wt ? 'marea: worldtides.info, una predicción no apta para navegar' : 'marea de un modelo marino aproximado, no de tablas de mareas'}`,
+    seab: ['El mar parece un espejo', 'Pequeñas ondulaciones, sin espuma', 'Pequeñas olas de crestas lisas', 'Algunos borreguillos', 'Borreguillos bastante frecuentes', 'Muchos borreguillos y algo de espuma', 'Crestas con espuma blanca y rociones', 'El mar se amontona, espuma en estelas', 'Estelas de espuma, rociones con fuerza', 'Espuma densa, las crestas se vuelcan', 'El mar se ve blanco de espuma', 'El mar está cubierto de espuma', 'El aire está lleno de espuma y rociones'],
     ph: ['Sin luna esta noche (luna nueva)', 'Luna fina, creciendo', 'Media luna, creciendo', 'Casi llena, creciendo', 'Luna llena', 'Casi llena, menguando', 'Media luna, menguando', 'Luna fina, menguando'], lit: (p) => `${p}% iluminada`, up: (a, b) => `Visible aproximadamente de ${halfClock(a, 'es')} a ${halfClock(b, 'es')}`, unit: 'km/h',
     cmp: ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'] },
 };
@@ -1745,38 +1782,201 @@ function updLedger(L, d) {
       LM.airMark.setAttribute('transform', `translate(${LM.gx(pm).toFixed(1)} 0)`); LM.airMark.setAttribute('fill', pm <= 15 ? PENCIL.moss : PENCIL.warm);
       set('air', L.airs(pm / 15), L.airf(pm.toFixed(1))); } }
   /* sea */
-  if (DATA.sea && LM.seaG) updSea(L, set, hr);
+  if (DATA.sea && LM.seaG) updSea(L, set, hr, r.wind);
   /* moon */
   set('night', LM.moon.name, `${L.lit(LM.moon.lp)} · ${L.up(LM.moon.up[0], LM.moon.up[1])}`);
 }
-function updSea(L, set, hr) {
+/* Tide predictions for Colunga from WorldTides (FES2022), fetched once on 2026-12-22 and stored relative to mid-range. The real app asks a proxy; the key never ships in a page. Data: worldtides.info; a prediction, not for navigation. */
+const TIDE_SNAP = {'g43.49,-5.27': {"t0":1797800400,"step":1800,"h":[-0.21,0.09,0.39,0.65,0.88,1.04,1.14,1.17,1.13,1.02,0.85,0.62,0.34,0.03,-0.28,-0.58,-0.84,-1.05,-1.2,-1.26,-1.25,-1.15,-0.99,-0.76,-0.48,-0.17,0.15,0.46,0.74,0.98,1.15,1.25,1.27,1.22,1.09,0.89,0.63,0.32,-0.01,-0.35,-0.68,-0.96,-1.18,-1.32,-1.38,-1.35,-1.24,-1.05,-0.79,-0.48,-0.14,0.21,0.55,0.85,1.1,1.28,1.39,1.41,1.34,1.19,0.97,0.68,0.34,-0.04,-0.41,-0.76,-1.07,-1.3,-1.46,-1.52,-1.48,-1.35,-1.14,-0.86,-0.53,-0.17,0.21,0.57,0.89,1.15,1.34,1.45,1.46,1.39,1.23,0.99,0.67,0.31,-0.08,-0.48,-0.84,-1.15,-1.38,-1.52,-1.56,-1.5,-1.34,-1.1,-0.78,-0.42,-0.02,0.37,0.75,1.09,1.35,1.54,1.63,1.63,1.53,1.33,1.05,0.69,0.28,-0.16,-0.59,-0.99,-1.32,-1.57,-1.72,-1.76,-1.69,-1.52,-1.26,-0.92,-0.53,-0.12,0.3,0.7,1.05,1.33,1.53,1.62,1.62,1.52,1.31,1.02,0.65,0.23,-0.21,-0.64,-1.03,-1.35,-1.58,-1.69,-1.7,-1.6,-1.39,-1.09,-0.72,-0.3,0.14,0.57,0.98,1.33,1.6,1.78,1.85,1.81,1.67,1.41,1.07,0.65,0.17,-0.32,-0.79,-1.21,-1.55,-1.8,-1.92,-1.93,-1.82,-1.61,-1.3,-0.91,-0.48,-0.03,0.42,0.84,1.2,1.48,1.66,1.74,1.7,1.56,1.31,0.97,0.55,0.09,-0.39,-0.84,-1.23,-1.53,-1.73,-1.82,-1.78,-1.62,-1.36,-1.02,-0.6,-0.15,0.32,0.78,1.19,1.54,1.8,1.95,1.99,1.91,1.72,1.42,1.02,0.55,0.03,-0.49,-0.97,-1.4,-1.73,-1.95,-2.04,-2.01,-1.86,-1.6,-1.26,-0.84,-0.39,0.08,0.54,0.96,1.3,1.56,1.72,1.76,1.69,1.51,1.22,0.83,0.39,-0.09,-0.57,-1.02,-1.39,-1.66,-1.82,-1.86,-1.77,-1.57,-1.27,-0.88,-0.44,0.03,0.51,0.96,1.36,1.69,1.92,2.04,2.04,1.92,1.68,1.34,0.9,0.41,-0.12,-0.64,-1.12,-1.52,-1.82,-2.0,-2.05,-1.98,-1.8,-1.51,-1.14,-0.72,-0.26,0.2,0.64,1.03,1.34,1.57,1.68,1.69,1.58,1.37,1.05,0.65,0.2,-0.28,-0.74,-1.15,-1.48,-1.7,-1.81,-1.8,-1.67,-1.43,-1.11,-0.71,-0.26,0.21,0.67,1.09,1.46,1.74,1.93,2.01,1.97,1.81,1.55,1.18,0.74,0.25,-0.26,-0.76,-1.2,-1.55,-1.8,-1.94,-1.95,-1.85,-1.64,-1.34,-0.98,-0.56,-0.13,0.3,0.7,1.04,1.31,1.49,1.57,1.54,1.4,1.16,0.84,0.45,0.01,-0.43,-0.84,-1.2,-1.48,-1.65,-1.71,-1.66,-1.5,-1.24,-0.91,-0.52,-0.09,0.34,0.76,1.14,1.46,1.69,1.83,1.87,1.8,1.62,1.35,0.99,0.56,0.1,-0.37,-0.81,-1.19,-1.49,-1.69,-1.78,-1.76,-1.64,-1.42,-1.13,-0.78,-0.4,-0.01,0.37,0.71,1.0,1.22,1.35,1.38,1.33,1.18,0.95,0.64],"ext":[[1797812842,1.17,"H"],[1797835158,-1.26,"L"],[1797857648,1.27,"H"],[1797879917,-1.38,"L"],[1797902519,1.41,"H"],[1797924833,-1.52,"L"],[1797947437,1.47,"H"],[1797969416,-1.56,"L"],[1797992047,1.65,"H"],[1798014363,-1.76,"L"],[1798037051,1.64,"H"],[1798058803,-1.71,"L"],[1798081500,1.85,"H"],[1798103823,-1.94,"L"],[1798126557,1.74,"H"],[1798148128,-1.82,"L"],[1798170915,1.99,"H"],[1798193254,-2.05,"L"],[1798215996,1.76,"H"],[1798237424,-1.86,"L"],[1798260312,2.05,"H"],[1798282677,-2.05,"L"],[1798305399,1.7,"H"],[1798326721,-1.82,"L"],[1798349704,2.01,"H"],[1798372105,-1.96,"L"],[1798394798,1.57,"H"],[1798416054,-1.71,"L"],[1798439119,1.87,"H"],[1798461563,-1.78,"L"],[1798484242,1.39,"H"]]}};
+/* tide height (metres from mid-range) at a day and hour: WorldTides where we have it, else the Open-Meteo sea model */
+function tideRel(day, hr) {
+  const id = $('place').value, W = TIDE_SNAP[id];
+  if (W) { const [y, m, d] = DATA.days[day].date.split('-').map(Number), u = (localMidnight(y, m, d, placeZone(id)) + hr * 3600e3) / 1000, x = (u - W.t0) / W.step, a = Math.floor(x);
+    if (a >= 0 && a + 1 < W.h.length) return W.h[a] + (W.h[a + 1] - W.h[a]) * (x - a); }
+  const S = DATA.sea && DATA.sea.sea_level_height_msl, i = day * 24 + Math.floor(hr);
+  return S && S[i] != null && S[i + 1] != null ? S[i] + (S[i + 1] - S[i]) * (hr % 1) : 0;
+}
+/* the next high or low water: { up: the tide is rising now, at: hour of the day } */
+function nextTide(day, hr) {
+  const id = $('place').value, W = TIDE_SNAP[id];
+  if (W) { const [y, m, d] = DATA.days[day].date.split('-').map(Number), mid = localMidnight(y, m, d, placeZone(id)), now = mid + hr * 3600e3, e = W.ext.find((x) => x[0] * 1000 > now);
+    if (e) return { up: e[2] === 'H', at: (((e[0] * 1000 - mid) / 3600e3) % 24 + 24) % 24 }; }
+  const lv = DATA.sea && DATA.sea.sea_level_height_msl, i = day * 24 + Math.floor(hr);
+  if (lv && lv[i] != null && lv[i + 1] != null) { const up = lv[i + 1] > lv[i - 1 >= 0 ? i - 1 : i];
+    for (let j = i + 1; j < Math.min(lv.length - 1, i + 14); j++) if (lv[j] != null && lv[j + 1] != null && (lv[j] - lv[j - 1]) * (lv[j + 1] - lv[j]) <= 0 && lv[j] !== lv[j - 1]) return { up, at: j % 24 }; }
+  return null;
+}
+function updSea(L, set, hr, wind) {
   const S = DATA.sea, base = state.day * 24, i = base + Math.floor(hr), h = S.wave_height[i], sec = $('sec-sea');
   sec.style.display = h == null ? 'none' : ''; if (h == null) return;
-  const per = S.wave_period[i], dir = S.wave_direction[i], sst = S.sea_surface_temperature[i], lv = S.sea_level_height_msl;
+  const per = S.wave_period[i], dir = S.wave_direction[i], sst = S.sea_surface_temperature[i];
   const wi = [.1, .5, 1.25, 2.5, 4, 6].filter((x) => h >= x).length, hi = [.3, .7, 1.2, 1.8, 2.5, 4, 6].filter((x) => h >= x).length;
-  /* tide: rising or falling now, and the next high or low */
-  let tide = '';
-  if (lv && lv[i] != null && lv[i + 1] != null) { const up = lv[i + 1] > lv[i - 1 >= 0 ? i - 1 : i];
-    for (let j = i + 1; j < Math.min(lv.length - 1, i + 14); j++) if (lv[j] != null && lv[j + 1] != null && (lv[j] - lv[j - 1]) * (lv[j + 1] - lv[j]) <= 0 && lv[j] !== lv[j - 1]) { tide = L.tidew(up, fuzz(j % 24, lang)); break; } }
+  const nt = nextTide(state.day, hr), tide = nt ? L.tidew(nt.up, fuzz(nt.at, lang)) : '';
   const tw = sst == null ? '' : L.seatemp(L.seatw[[10, 14, 17, 20, 23].filter((x) => sst >= x).length], Math.round(sst));
-  set('sea', [L.seas(L.seaw[wi], h, L.seah[hi], per || 0, L.cmp[compassOf(dir || 0)]), tide, tw].filter(Boolean).join('. '), L.seaf(h.toFixed(1), per ? Math.round(per) : 0, sst == null ? null : sst.toFixed(1)));
-  const k = [state.day, Math.floor(hr), Math.round(h * 5), Math.round(per || 0)].join('|'); if (k === LM.seaK) return; LM.seaK = k;
+  set('sea', [L.seas(L.seaw[wi], h, L.seah[hi], per || 0, L.cmp[compassOf(dir || 0)]), wind == null ? '' : L.seab[bfOf(wind)], tide, tw].filter(Boolean).join('. '), L.seaf(h.toFixed(1), per ? Math.round(per) : 0, sst == null ? null : sst.toFixed(1), !!TIDE_SNAP[$('place').value]));
+  const k = [state.day, Math.floor(hr), Math.round(h * 5), Math.round(per || 0), $('place').value].join('|'); if (k === LM.seaK) return; LM.seaK = k;
   const g = LM.seaG; g.textContent = '';
   const amp = Math.min(30, h * 6), lam = 30 + (per || 6) * 3, yb = 68, pts = [], seed = state.day * 7 + Math.floor(hr);
   for (let x = 46; x <= 200; x += 4) pts.push([x, yb + (1 - Math.min(1, (x - 46) / 36)) * 16 - Math.min(1, (x - 46) / 36) * amp * (Math.sin((x - 46) / lam * 6.283 + seed) * .8 + Math.sin((x - 46) / lam * 3.1 + 1.7) * .25)]);
-  const poly = pts.concat([[200, 97], [46, 97]]);
-  inkShape(g, poly, PENCIL.water, seed + 50, { w: 1.3, amp: .5 });
-  /* tide curve for the day, with now marked */
-  if (lv) { const day = lv.slice(base, base + 25), ok = day.every((x) => x != null); if (ok) { const mn = Math.min(...day), mx = Math.max(...day), Y = (x) => 76 - (x - mn) / Math.max(.4, mx - mn) * 48, X = (q) => 214 + q / 24 * 108;
+  inkShape(g, pts.concat([[200, 97], [46, 97]]), PENCIL.water, seed + 50, { w: 1.3, amp: .5 });
+  const day = Array.from({ length: 25 }, (_, q) => tideRel(state.day, q));
+  if (day.every((x) => x != null)) { const mn = Math.min(...day), mx = Math.max(...day), Y = (x) => 76 - (x - mn) / Math.max(.4, mx - mn) * 48, X = (q) => 214 + q / 24 * 108;
     mk('path', { d: rgh(day.map((x, q) => [X(q), Y(x)]), seed + 61, .5), fill: 'none', stroke: PENCIL.water, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, g);
     const f = hr % 24, a = Math.floor(f), yv = day[a] + (day[Math.min(24, a + 1)] - day[a]) * (f - a);
-    mk('circle', { cx: X(f), cy: Y(yv), r: 4, fill: PENCIL.sun, stroke: PENCIL.ink, 'stroke-width': 1.2 }, g); } }
+    mk('circle', { cx: X(f), cy: Y(yv), r: 4, fill: PENCIL.sun, stroke: PENCIL.ink, 'stroke-width': 1.2 }, g); }
 }
+const MERMAID = `<circle cx="92" cy="206" r="9" fill="#14131a"/><g fill="#14131a" stroke="#14131a" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M352 340 C312 432 196 486 104 452 C52 430 40 360 54 282 C62 242 74 214 88 196 C88 240 94 290 112 340 C134 394 190 412 244 392 C292 374 322 346 336 318Z"/>
+  <path d="M90 204 C60 170 56 92 118 40 C130 32 142 30 152 32 C112 58 100 110 106 200Z"/>
+  <path d="M92 208 C134 176 196 168 248 178 C252 182 244 188 234 190 C192 190 146 204 98 240Z"/>
+  <path d="M376 222 C404 240 420 262 414 296 C404 324 372 346 340 346 C320 336 312 316 320 296 C340 276 364 254 376 222Z"/>
+  <path d="M352 142 C318 156 296 178 266 198 C236 218 204 232 168 238 C202 246 236 240 266 228 C302 212 332 190 354 172Z"/>
+  <path d="M338 196 C318 226 290 254 250 274 C226 286 200 292 176 294 C214 302 252 296 286 282 C320 266 346 238 362 210Z"/>
+  <path d="M372 226 C404 242 434 266 452 304 C458 326 446 342 438 356 C436 332 424 314 404 298 C392 282 380 264 366 246Z"/>
+  <path d="M360 140 C376 126 404 132 410 156 L416 168 L430 182 L418 190 L422 198 C420 212 404 220 390 216 C378 232 372 238 366 240 C348 226 340 196 346 168 C348 154 352 146 360 140Z"/>
+  <path d="M392 240 C426 254 454 260 476 248 C492 228 506 198 524 168" fill="none" stroke-width="12"/>
+  <path d="M524 168 C532 150 540 138 552 128 M526 170 C540 162 552 160 566 162 M522 166 C524 150 528 138 532 124 M528 174 C540 178 548 184 556 192" fill="none" stroke-width="4.5"/>
+  <path d="M352 268 C300 288 226 318 168 346" fill="none" stroke-width="12"/>
+  <path d="M168 346 C156 346 144 346 128 342 M166 348 C152 354 140 358 126 358 M166 344 C156 336 146 332 134 328" fill="none" stroke-width="4"/>
+</g>`;
+/* ───────── the beach: shown instead of the cottage and trees at a coast ───────── */
+/* The sea follows the Beaufort sea-state scale (Met Office wording): each force has its own pointers.
+   F0 mirror · F1 scale-like ripples, no foam · F2 glassy wavelets · F3 crests begin to break, scattered white horses · F4 fairly frequent white horses
+   F5 many white horses, some spray · F6 foam crests everywhere, spray · F7 sea heaps up, foam in streaks · F8 well-marked streaks, spindrift
+   F9 dense streaks, crests topple, spray · F10 sea looks white · F11 patches of foam everywhere · F12 air full of foam and spray */
+const HZ = 200, SHORE = 366;
+const tab = (x, t) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const a = t[i - 1], b = t[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return t[t.length - 1][1]; };
+const beaufortF = (kmh) => Math.pow(Math.max(0, kmh) / 3.6 / .836, 2 / 3);
+const SEA_T = {
+  height: [[0, 0], [1, .1], [2, .3], [3, .8], [4, 1.3], [5, 2.1], [6, 3.1], [7, 4.2], [8, 5.7], [9, 7.5], [10, 9.5], [11, 12], [12, 14]],   /* typical wave height in metres */
+  wc: [[2.5, 0], [3, .12], [4, .3], [5, .55], [6, .8], [7, 1]], fs: [[6.5, 0], [7, .15], [8, .4], [9, .7], [10, 1]], spr: [[4.5, 0], [5, .1], [6, .3], [8, .7], [9, 1]],
+  whs: [[9, 0], [10, .5], [11, .75], [12, 1]], vis: [[8.5, 0], [10, .3], [12, .65]], rip: [[.4, 0], [1, .9], [2, .8], [3, .15], [3.5, 0]], mir: [[0, 1], [1, .5], [2, 0]],
+  boatS: [[7, 1], [8.2, 0]], boatF: [[10, 1], [11, 0]],
+};
+function buildSeaRows(F, per) {
+  const R = seeded(23), n1 = (x) => x.toFixed(1), N = 11, Lf = Math.max(.9, Math.min(1.9, .7 + per / 10)), cl = (x) => Math.max(0, Math.min(1, x));
+  const p = 1 + 2.2 * cl((F - 1) / 6), chop = cl(F / 7), wcMax = tab(F + .5, SEA_T.wc) + .06, fsMax = tab(F + .5, SEA_T.fs) + .06, srMax = tab(F + .5, SEA_T.spr) + .06; let h = '';
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), y = 210 + (SHORE + 8 - 210) * Math.pow(t, 1.45), lam = (30 + 58 * t) * Lf, k = .3 + t; let d = '';
+    for (let x = -lam; x <= 360 + 2 * lam; x += lam / 10) { const th = x / lam * 6.2832 + i * 1.3, crest = 2 * Math.pow((1 + Math.cos(th)) / 2, p) - 1;
+      d += (d ? 'L' : 'M') + n1(x) + ' ' + n1(-5 * crest + chop * (Math.sin(x / lam * 12.566 + i * 2) * .9 + Math.sin(x / lam * 25.133 + i) * .5)); }
+    let caps = '';
+    for (let c = 0; c < 12; c++) { const x = R() * 340 + 10, th = .04 + R() * .94, sz = (.7 + t * .9), dy = R() * 3 - 1, dur = 2.2 + R() * 3, dl = -R() * 5;
+      if (th > wcMax) continue;
+      caps += `<g style="opacity:clamp(0, calc((var(--wc,0) - ${n1(th)}) * 6), 1)"><path class="capf" d="M${n1(x)} ${n1(dy)} q${n1(3 * sz)} ${n1(-4 * sz)} ${n1(7 * sz)} 0 q${n1(-3.5 * sz)} ${n1(-1.4 * sz)} ${n1(-7 * sz)} 0z" fill="#fff" stroke="#6f93a3" stroke-width=".5" style="animation-duration:${n1(dur)}s;animation-delay:${n1(dl)}s"/></g>`; }
+    h += `<g transform="translate(0 ${n1(y)})"><g class="wrow-bob" style="animation-delay:${n1(-i * .37)}s"><g style="transform:scaleY(calc(${k.toFixed(2)} * (.1 + var(--wa,.4) * 1.7)))"><g class="wdrift" style="--lam:${n1(lam)};--wdur:${n1(lam / (3 + 4 * t))}s"><path d="${d}" stroke="#4f86a1" stroke-width="${n1(.8 + t)}" fill="none" opacity=".4" transform="translate(0 ${n1(2 + 3 * t)})"/><path d="${d}" stroke="#f4fafa" stroke-width="${n1(.8 + t * 1.4)}" fill="none" opacity="${n1(.5 + .4 * t)}" stroke-linecap="round"/></g></g>${caps}</g></g>`;
+  }
+  for (let i = 0; i < 30; i++) { const th = .05 + R() * .9, y = 214 + R() * 140, x = R() * 320, len = 22 + R() * 40; if (th > fsMax) continue;
+    h += `<g style="opacity:clamp(0, calc((var(--fs,0) - ${n1(th)}) * 4), 1)"><path class="streak" d="M${n1(x)} ${n1(y)} h${n1(len)}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none" style="animation-delay:${n1(-R() * 2.4)}s"/></g>`; }
+  for (let i = 0; i < 26; i++) { const th = .05 + R() * .9, y = 226 + R() * 120, x = R() * 330, r = .9 + R() * .8; if (th > srMax) continue;
+    h += `<g style="opacity:clamp(0, calc((var(--spr,0) - ${n1(th)}) * 4), 1)"><circle class="sprayd" cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="#fff" style="animation-delay:${n1(-R() * 1.8)}s"/></g>`; }
+  $('seaRows').innerHTML = h;
+}
+function buildBeach() {
+  const g = $('bch'); if (!g || g.dataset.built) return; g.dataset.built = '1';
+  const n1 = (x) => x.toFixed(1), INK = '#2a2622'; let h = '';
+  const lamp = (x, y) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#ffd978" style="opacity:var(--night,0)"/>`;
+  h += `<defs><linearGradient id="seag" gradientUnits="userSpaceOnUse" x1="0" y1="${HZ}" x2="0" y2="420"><stop offset="0" stop-color="#9cc3d0"/><stop offset=".3" stop-color="#7db0c4"/><stop offset="1" stop-color="#5f98b3"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf4f6" stop-opacity=".9"/><stop offset="1" stop-color="#eaf4f6" stop-opacity="0"/></linearGradient>
+    <pattern id="scl" width="10" height="7" patternUnits="userSpaceOnUse"><path d="M0 3 Q2.5 0 5 3 M5 6.5 Q7.5 3.5 10 6.5" stroke="#eaf5f7" stroke-width=".7" fill="none"/></pattern></defs>`;
+  h += `<rect y="${HZ}" width="360" height="270" fill="url(#seag)"/><rect y="${HZ}" width="360" height="270" fill="#9aa6ad" style="opacity:calc(var(--cover,0) * .4)"/>`;
+  h += `<rect y="${HZ}" width="360" height="190" fill="url(#scl)" style="opacity:var(--rip,0)"/><rect y="${HZ}" width="360" height="120" fill="url(#sheen)" style="opacity:calc(var(--mir,0) * .55)"/>`;
+  h += `<path d="${rgh([[-5, HZ], [90, HZ - 1], [180, HZ + .5], [270, HZ - 1], [365, HZ]], 5, .5)}" stroke="${INK}" stroke-width="1.6" fill="none"/>`;
+  h += '<g id="seaRows"></g>';
+  h += `<rect y="${HZ}" width="360" height="270" fill="#fff" style="opacity:calc(var(--whs,0) * .6)"/><rect y="${HZ}" width="360" height="270" fill="#dfe8ea" style="opacity:var(--vis,0)"/>`;
+  /* sailing boats: they really sail (see boatTick): downwind boats face right, the one beating upwind faces left and tacks */
+  const sail = (id, hull) => `<g id="${id}"><g class="wrow-bob" style="animation-delay:${n1(-(id.charCodeAt(2) % 5) * .8)}s"><g class="rock"><g class="heel"><g id="${id}f">
+      <path d="${rgh([[-16, -3], [16, -3], [11, 4], [-12, 4]], 33, .4, true)}" fill="${hull}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M-14 0 L13 0" stroke="#2b689c" stroke-width="1.6"/>
+      <path d="M0 -3 L0 -38" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M1.5 -36 C12 -26 16 -16 17 -6 L1.5 -6Z" fill="#fffdf7" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M-1.5 -33 C-9 -24 -13 -14 -14 -6 L-1.5 -6Z" fill="#f6d04d" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/></g>
+      <path class="pen" d="M0 -38 l9 1.4 l-9 2.6z" fill="#c4492f" stroke="${INK}" stroke-width=".7"/>${lamp(0, -40)}
+    </g></g></g><path d="M-18 5 q6 3 12 0 t12 0 t12 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/></g>`;
+  h += `<g style="opacity:var(--boatS,1);transition:opacity .8s">${sail('sbA', '#f4f1e4')}${sail('sbB', '#2b689c')}${sail('sbC', '#c4492f')}</g>`;
+  /* headland on the right: the poplar's place, with waves breaking at its foot */
+  h += `<g filter="url(#rough)"><path d="M236 ${SHORE} C242 330 254 280 272 244 C286 222 306 216 322 224 C338 232 350 246 372 252 L372 ${SHORE}Z" fill="#8f9b86" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M270 248 C284 226 304 220 322 228 C338 236 350 250 372 256 L372 264 C348 258 334 246 322 240 C304 232 288 236 276 258Z" fill="#9fb68e" stroke="none"/><path d="M252 322 q8 -6 14 0 M284 296 q10 -7 18 0 M322 276 q8 -5 16 0 M300 336 q8 -6 16 0" stroke="${INK}" stroke-width="1.2" fill="none" opacity=".6"/></g>`;
+  /* the big wave on the left, the oak's place: it grows with the wave height and leans downwind */
+  h += `<g transform="translate(30 350)"><g class="bwave"><path d="M-62 0 C-56 -10 -40 -34 -14 -44 C4 -50 26 -48 38 -38 C28 -42 18 -40 10 -34 C30 -34 46 -22 62 0Z" fill="#5f98b3" stroke="none"/><path d="M-62 0 C-56 -10 -40 -34 -14 -44 C4 -50 26 -48 38 -38 C28 -42 18 -40 10 -34 C30 -34 46 -22 62 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M-34 -22 C-18 -34 4 -37 20 -30 M-44 -10 C-30 -20 -14 -24 0 -22" stroke="#a9d0dc" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M-14 -44 C4 -50 26 -48 38 -38 C30 -40 20 -37 12 -33 C2 -38 -8 -40 -14 -44Z" fill="#fff" stroke="#6f93a3" stroke-width=".8"/><circle cx="44" cy="-40" r="1.6" fill="#fff"/><circle cx="50" cy="-34" r="1.2" fill="#fff"/><circle cx="40" cy="-46" r="1.2" fill="#fff"/></g></g>`;
+  /* the mermaid: small and far off, at midnight under a full moon, in place of the werewolf */
+  h += `<g id="mermaid" style="opacity:var(--wolf,0);transition:opacity 1s"><g transform="translate(118 240) scale(.085) translate(-300 -330)"><g class="rock" style="animation-duration:6s">${MERMAID}</g></g>
+    <path d="M90 247 q4 -2.5 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 L146 262 L90 262Z" fill="url(#seag)" stroke="none"/>
+    <path d="M90 247 q4 -2.5 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" stroke="#f4fafa" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
+  /* boats, where the house was: they rock with the swell, the sailing boats heel downwind, pennants stream; the sailing boats go home in a gale */
+  h += `<use href="#boatA" transform="matrix(1 0 0 -1 0 ${2 * 318})" style="opacity:calc(var(--mir,0) * .3)"/>`;
+  h += `<g style="opacity:var(--boatF,1);transition:opacity .8s"><g id="boatA" transform="translate(198 318)"><g class="wrow-bob" style="animation-delay:-1.2s"><g class="rock">
+      <path d="${rgh([[-27, -5], [27, -5], [20, 6], [-20, 6]], 31, .5, true)}" fill="#c4492f" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M-24 -1 L24 -1" stroke="#f6d04d" stroke-width="1.4"/>
+      <path d="${rgh([[-4, -5], [-4, -17], [12, -17], [12, -5]], 32, .4, true)}" fill="#f4f1e4" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M-6 -17 h20 v-3 h-20z" fill="#3d6b4f" stroke="${INK}" stroke-width="1.2"/>
+      <rect x="-1" y="-14" width="4" height="4" fill="#9fd0e6" stroke="${INK}" stroke-width=".8"/><rect x="6" y="-14" width="4" height="4" fill="#ffd978" stroke="${INK}" stroke-width=".8" style="fill-opacity:calc(.4 + var(--night,0) * .6)"/>
+      <rect x="5" y="-27" width="4" height="7" fill="#2b689c" stroke="${INK}" stroke-width="1"/>
+      <g fill="#d8d8d4"><circle class="bsm" cx="7" cy="-29" r="2.2"/><circle class="bsm" cx="7" cy="-29" r="2.2" style="animation-delay:-1s"/><circle class="bsm" cx="7" cy="-29" r="2.2" style="animation-delay:-2s"/></g>
+      <path d="M-16 -5 L-16 -32" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/><path class="pen" d="M-16 -32 l11 1.6 l-11 3z" fill="#f6d04d" stroke="${INK}" stroke-width=".8"/>${lamp(-16, -34)}
+    </g></g><path d="M-32 6 q8 3 16 0 t16 0 t16 0 t16 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".85"/></g></g>`;
+  /* shore: sand slides up and down with the tide; foam creeps up it with every wave */
+  const W = `M-10 ${SHORE} C70 ${SHORE - 6} 150 ${SHORE + 4} 230 ${SHORE - 3} S340 ${SHORE + 1} 370 ${SHORE - 5}`;
+  h += `<g id="sand" style="transform:translateY(calc(var(--tideY,0) * 1px));transition:transform 1.4s ease">
+    <path d="${W} L370 560 L-10 560Z" fill="#c9b585" stroke="none"/>
+    <path d="M-10 ${SHORE + 20} C70 ${SHORE + 14} 150 ${SHORE + 22} 230 ${SHORE + 15} S340 ${SHORE + 19} 370 ${SHORE + 13} L370 560 L-10 560Z" fill="#ecdcab" stroke="none"/>
+    <path class="surge" d="${W}" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="16 5" stroke-linecap="round"/>
+    <path d="${W}" stroke="${INK}" stroke-width="1.8" fill="none"/></g>`;
+  h += `<g style="transform:translate(240px,calc(${SHORE}px + var(--tideY,0) * 1px));transition:transform 1.4s ease"><g class="plume" style="transform-origin:0 0">
+    <path d="M-10 0 C-18 -8 -12 -16 -7 -19 C-16 -25 -9 -37 0 -35 C0 -48 12 -56 19 -49 C30 -52 33 -38 24 -32 C32 -24 24 -13 13 -13 C16 -6 10 1 0 0Z" fill="#fff" stroke="#6f93a3" stroke-width="1.4" stroke-linejoin="round"/><path d="M-4 -16 C2 -22 8 -22 12 -18 M0 -32 C6 -38 12 -38 16 -34" fill="none" stroke="#b9d4de" stroke-width="1.2" stroke-linecap="round"/>
+    <g fill="#fff"><circle cx="26" cy="-40" r="1.6"/><circle cx="30" cy="-28" r="1.3"/><circle cx="-12" cy="-34" r="1.2"/></g></g></g>`;
+  /* things on the dry sand */
+  h += `<path d="${rgh([[32, 462], [96, 454], [99, 463], [34, 471]], 41, .6, true)}" fill="#a98558" stroke="${INK}" stroke-width="1.6"/><path d="M40 464 l8 -3 M70 459 l6 -2" stroke="${INK}" stroke-width="1" opacity=".6"/>`;
+  h += '<g fill="#d9c9a0" stroke="#2a2622" stroke-width="1"><circle cx="150" cy="486" r="3"/><circle cx="159" cy="490" r="2.2"/><circle cx="142" cy="492" r="2.4"/><circle cx="240" cy="472" r="2.6"/></g>';
+  h += `<path d="M230 500 q6 -10 12 0 q-6 -3 -12 0z" fill="#f2c9b8" stroke="${INK}" stroke-width="1.2"/>`;
+  h += '<g stroke="#3f7a52" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M6 530 q2 -16 -3 -24 M12 530 q0 -20 6 -28 M18 530 q-2 -12 -9 -18 M338 530 q2 -18 -2 -26 M346 530 q-1 -20 6 -26 M352 530 q-2 -14 -9 -20"/></g>';
+  g.innerHTML = h;
+}
+/* the sailing boats: speed follows the wind, direction follows where it blows from.
+   The scene's wind blows left to right, so a wind from the west runs boats along with it; a wind from the east means beating upwind. */
+const BOATS = [{ id: 'sbA', x: 246, y: 266, s: .62, kind: 'run', mul: 1 }, { id: 'sbB', x: 176, y: 236, s: .36, kind: 'beat', mul: .5, ph: 0 }, { id: 'sbC', x: 52, y: 228, s: .3, kind: 'run', mul: .7 }];
+let boatLast = 0, boatRun = false, BOAT = { kmh: 0, rel: 0 };
+function boatTick(t) {
+  const svg = $('scene'); if (!svg || !svg.classList.contains('beach')) { boatRun = false; return; }
+  const dt = Math.min(.1, (t - boatLast) / 1000 || 0); boatLast = t;
+  const v = Math.min(45, BOAT.kmh) * .55, along = .45 + .55 * (1 + Math.cos(BOAT.rel * Math.PI / 180)) / 2;
+  for (const b of BOATS) {
+    const el = $(b.id), fl = $(b.id + 'f'); if (!el) continue;
+    let dx, dy = 0, face;
+    if (b.kind === 'run') { dx = v * b.mul * along * b.s * 1.4; face = -1; }
+    else { b.ph = (b.ph || 0) + dt; const leg = 14; dx = -v * b.mul * .6 * b.s * 1.6; dy = (((b.ph % (2 * leg)) < leg ? 1 : -1)) * 2.4 * b.s * 1.5 * (BOAT.kmh > 3 ? 1 : 0); face = 1; }
+    b.x += dx * dt; b.y += dy * dt; b.y = Math.max(b.y0 - 8, Math.min(b.y0 + 8, b.y));
+    if (b.x > 400) b.x = -40; if (b.x < -40) b.x = 400;
+    el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.s})`); fl.setAttribute('transform', face < 0 ? 'scale(-1 1)' : '');
+  }
+  requestAnimationFrame(boatTick);
+}
+BOATS.forEach((b) => { b.y0 = b.y; });
+let seaKey = '';
+function seaScene() {
+  const svg = $('scene'), btn = $('groundBtn'); if (!DATA) return;
+  const coastal = !!DATA.sea, want = coastal && store.get('wf.ground') !== 'cottage';
+  btn.style.display = coastal ? '' : 'none'; btn.textContent = want ? pl('🏡 Cottage', '🏡 Casa') : pl('🌊 Beach', '🌊 Playa');
+  svg.classList.toggle('beach', want); if (!want) return;
+  buildBeach();
+  const i = state.day * 24 + Math.floor(state.hour), S = DATA.sea, set = (k, v) => svg.style.setProperty(k, typeof v === 'number' ? v.toFixed(2) : v);
+  const kmh = +$('kmh').value || 0, F = beaufortF(kmh), dataKmh = at(state.day, state.hour).wind, manual = Math.abs(kmh - dataKmh) > 2;
+  /* real wave height and period from the sea model; if someone is playing with the wind slider, use what that force would raise */
+  const hb = tab(F, SEA_T.height), h = manual || S.wave_height[i] == null ? hb : S.wave_height[i], per = manual || !S.wave_period[i] ? 3.2 * Math.sqrt(hb + .5) : S.wave_period[i];
+  set('--wa', Math.min(1, h / 6)); set('--wp', Math.max(3, Math.min(14, per)).toFixed(1));
+  set('--tideY', Math.max(-34, Math.min(36, tideRel(state.day, state.hour) * 22)).toFixed(1));
+  set('--wk', Math.min(1, kmh / 80)); set('--wc', tab(F, SEA_T.wc)); set('--capk', 1 + Math.min(1, Math.max(0, (F - 3) / 4)) * 1.2);
+  set('--fs', tab(F, SEA_T.fs)); set('--fsl', 1 + Math.min(1, Math.max(0, (F - 7) / 3)) * 1.4); set('--spr', tab(F, SEA_T.spr)); set('--whs', tab(F, SEA_T.whs));
+  set('--vis', tab(F, SEA_T.vis)); set('--rip', tab(F, SEA_T.rip)); set('--mir', tab(F, SEA_T.mir)); set('--boatS', tab(F, SEA_T.boatS)); set('--boatF', tab(F, SEA_T.boatF));
+  BOAT.kmh = kmh; BOAT.rel = Math.abs(((+$('dir').value - 270 + 540) % 360) - 180); if (!boatRun) { boatRun = true; boatLast = performance.now(); requestAnimationFrame(boatTick); }
+  const key = Math.round(F) + '|' + Math.round(per); if (key !== seaKey) { seaKey = key; buildSeaRows(Math.round(F), per); }
+}
+window.seaScene = seaScene;
+$('groundBtn').onclick = () => { store.set('wf.ground', $('scene').classList.contains('beach') ? 'cottage' : 'beach'); render(false); };
 function render(full) {
   if (!DATA) return;
   if (full) { drawDay(); setMoon(); }
   drawHand();
   const r = pushToScene(state.day, state.hour);
+  seaScene();
   label(r);
   drawLedger();
   document.querySelectorAll('#week button').forEach((b, i) => b.classList.toggle('on', i === state.day));
