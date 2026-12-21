@@ -81,6 +81,16 @@ The prototype already runs both suppliers behind one shape, as the proxy will. O
 
 Spot checks against Open-Meteo for the same place showed the same weather pattern with ordinary model differences (a few degrees, wind and cloud differing in places).
 
+### Free and Pro tiers (direction, 2026-12-22)
+
+Likely split: the **free tier runs on MET Norway** (free, attribution only) and **Pro uses Open-Meteo and possibly other suppliers**. The proxy chooses the supplier from the person's entitlement, with the other as a fallback for resilience. What this means for the design:
+
+- Free must stand on its own: the scene, sentences, week and ledger all work on MET data (checked in the prototype).
+- Pro's value is whatever MET cannot give: air quality, real gusts and UV, past hours today, longer or finer forecasts, and later extras the paid Open-Meteo plan covers (flood, marine, ensemble). Do not make free feel broken: estimates are labelled, not hidden.
+- Entitlement is checked on the server (RevenueCat, as in the other apps), never trusted from the app.
+- Call volume matters most on the free tier, which is why the 1 km grid cache sits in front of MET Norway first.
+- Other suppliers slot in as one more function returning the same shape, as MET does today.
+
 ### Other data calls
 
 - Place search uses Open-Meteo geocoding, which the paid plan covers. Search text is the only thing sent, never the saved places list.
