@@ -64,7 +64,7 @@
   .parts button { border-radius:999px; padding:6px 0; font-size:13px; }
   .parts button.on { background:#eaf3ec; border-color:var(--green); }
   .stage { position:relative; }
-  .scrub { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(255,253,247,.86); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(42,38,34,.25); border-radius:16px; padding:4px 10px 0; }
+  .scrub { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(255,253,247,.94); border:1px solid rgba(42,38,34,.25); border-radius:16px; padding:4px 10px 0; }
   .scrub { cursor:ew-resize; touch-action:pan-y; }
   .scrub .tbline { margin:0 2px; } .scrub .tbday { font-size:14px; } .scrub .tbclock { font-size:18px; }
   .scrub #ribbon { margin:0; }
@@ -233,6 +233,8 @@
   svg#scene[data-look="chalabi"] .ripple-ring { animation-timing-function: steps(5, end); }
   svg#scene[data-look="chalabi"] .star { animation-timing-function: steps(3, end); }
   svg#scene[data-look="chalabi"] .flash { animation-timing-function: steps(1, end); }
+  #grainD { position:absolute; inset:0; pointer-events:none; opacity:.42; border-radius:18px 18px 0 0; }
+  body.dragging .drop, body.dragging .flake, body.dragging .flake > g, body.dragging .mist, body.dragging .ripple-ring, body.dragging .star { animation-play-state: paused; }
   svg#scene .fl { translate: 1.3px .9px; }
   svg#scene .fl.big { translate: 2.2px 1.6px; }
   body.reduce *, body.reduce { animation-play-state: paused !important; }
@@ -462,8 +464,8 @@
         <g id="precip"><g class="rain" id="rainG"></g><g class="snow" id="snowG"></g></g>
         <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="530" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
       </g>
-      <rect id="grainR" width="360" height="530" filter="url(#grain)" pointer-events="none" style="display:none;mix-blend-mode:multiply;opacity:.5"/>
-    </svg>
+          </svg>
+    <div id="grainD" style="display:none"></div>
     <div class="hint" id="hint">Drag the scene to play the day</div>
       <div class="scrub">
       <div class="tbline"><p class="tbday" id="tbtime"></p><p class="tbclock" id="tbclock"></p></div>
@@ -1199,7 +1201,7 @@ function label(r) {
   $('tbnums').textContent = `${Math.round(r.temp)}°C · ${Math.round(r.wind)} km/h (${tt('gusts')} ${Math.round(r.gust)}) · ${tt('rain')} ${r.precip.toFixed(1)} mm/h · ${tt('cloud')} ${Math.round(r.cover)}% · ${tt('rise')} ${hm(dd.rise)}, ${tt('set')} ${hm(dd.set)} · ${Math.round(dd.tmin)}–${Math.round(dd.tmax)}°C`;
   { const ws = wetSpan(state.day), k = kindOf(r), hh2 = (v) => String(v % 24).padStart(2, '0') + ':00';
     if (ws && k !== 'rain' && k !== 'snow' && k !== 'storm') $('sub').textContent += ` · ${tt('rain')} ${hh2(ws[0])}–${hh2(ws[1])}`; }
-  $('land').textContent = summarise(state.day); window.daySummaryOn = true;
+  if (window._sumKey !== state.day + lang + $('place').value + (DATA && DATA.stamp || '')) { window._sumKey = state.day + lang + $('place').value + (DATA && DATA.stamp || ''); window._sumTxt = summarise(state.day); } $('land').textContent = window._sumTxt; window.daySummaryOn = true;
   $('tbstatus').textContent = DATA.live ? tt('live') : tt('snap');
   $('hint').textContent = tt('hint'); $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
 }
@@ -1246,7 +1248,7 @@ function setAbs(t) {
 }
 function down(mode) { return (e) => {
   if (!DATA) return; stopPlay(); hideHint(); dragMode = mode; startX = e.clientX; startAbs = state.day * 24 + state.hour;
-  e.currentTarget.setPointerCapture(e.pointerId);
+  e.currentTarget.setPointerCapture(e.pointerId); document.body.classList.add('dragging');
   if (mode === 'ribbon') { const rc = ribbon.getBoundingClientRect(); setAbs(state.day * 24 + Math.min(23.99, Math.max(0, (e.clientX - rc.left) / rc.width * 24))); e.preventDefault(); }
 }; }
 ribbon.addEventListener('pointerdown', down('ribbon'));
@@ -1257,7 +1259,7 @@ svg.addEventListener('pointermove', sceneMove);
 const panel = document.querySelector('.scrub');
 panel.addEventListener('pointerdown', (e) => { if (e.target.closest('#ribbon')) return; down('scene')(e); });
 panel.addEventListener('pointermove', sceneMove);
-for (const el of [ribbon, svg, panel]) for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { dragMode = null; });
+for (const el of [ribbon, svg, panel]) for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { dragMode = null; document.body.classList.remove('dragging'); });
 ribbon.addEventListener('keydown', (e) => {
   const s = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!s) return;
   stopPlay(); hideHint(); const before = state.day; setAbs(state.day * 24 + state.hour + s); e.preventDefault();
@@ -1337,7 +1339,11 @@ load(place);
     bolt.setAttribute('d', D); bolt.setAttribute('stroke-width', '.9'); bolt.setAttribute('fill', 'none'); bolt.dataset.bolt = '1';
     const fillB = bolt.cloneNode(false); fillB.setAttribute('fill', '#f1c84b'); fillB.setAttribute('stroke', 'none'); fillB.setAttribute('transform', 'translate(2.4 1.8)'); fillB.dataset.clone = '1';
     bolt.parentNode.insertBefore(fillB, bolt); clones.push(fillB);
-    const g = document.getElementById('grainR'); g.style.display = '';
+    const gd = document.getElementById('grainD');
+    if (!gd.style.backgroundImage) { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), im = x.createImageData(160, 160);
+      for (let i = 0; i < im.data.length; i += 4) { const a = Math.random() < .5 ? 0 : Math.random() * 70; im.data[i] = 77; im.data[i + 1] = 69; im.data[i + 2] = 59; im.data[i + 3] = a; }
+      x.putImageData(im, 0, 0); gd.style.backgroundImage = `url(${c.toDataURL()})`; gd.style.backgroundSize = '160px 160px'; }
+    gd.style.display = '';
   }
   function disable() {
     if (!on) return; on = false;
@@ -1354,7 +1360,7 @@ load(place);
     const bolt = document.querySelector('#lightning .flash path');
     if (bolt.dataset.od) { bolt.setAttribute('d', bolt.dataset.od); bolt.setAttribute('stroke-width', bolt.dataset.ow); bolt.setAttribute('fill', bolt.dataset.of); delete bolt.dataset.od; }
     const fr = document.querySelector('#lightning .flash rect'); if (fr.dataset.of) { fr.setAttribute('fill', fr.dataset.of); delete fr.dataset.of; }
-    document.getElementById('grainR').style.display = 'none';
+    document.getElementById('grainD').style.display = 'none';
   }
   const sel = document.getElementById('look');
   sel.onchange = () => (sel.value === 'chalabi' ? enable() : disable());
