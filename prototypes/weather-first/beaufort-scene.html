@@ -63,6 +63,10 @@
   .parts { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:2px 0 8px; }
   .parts button { border-radius:999px; padding:6px 0; font-size:13px; }
   .parts button.on { background:#eaf3ec; border-color:var(--green); }
+  .stage { position:relative; }
+  .scrub { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(255,253,247,.86); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(42,38,34,.25); border-radius:16px; padding:4px 10px 0; }
+  .scrub .tbline { margin:0 2px; } .scrub .tbday { font-size:14px; } .scrub .tbclock { font-size:18px; }
+  .scrub #ribbon { margin:0; }
   .hint { position:absolute; top:12px; left:50%; transform:translateX(-50%); background:rgba(42,38,34,.78); color:#fff; font-size:13px; padding:6px 12px; border-radius:999px; pointer-events:none; transition:opacity .6s; white-space:nowrap; }
   .hint.gone { opacity:0; }
   #scene { touch-action:pan-y; cursor:ew-resize; }
@@ -223,7 +227,8 @@
 <main>
   <h1>Beaufort scene · prototype v2</h1>
   <div class="card">
-    <svg id="scene" viewBox="0 0 360 440" role="img" aria-labelledby="alt" data-pose="stroll" data-who="person" data-cap="on" data-wig="on">
+    <div class="stage">
+    <svg id="scene" viewBox="0 0 360 530" role="img" aria-labelledby="alt" data-pose="stroll" data-who="person" data-cap="on" data-wig="on">
       <title id="alt">A small landscape that shows the wind: smoke from a chimney, trees, a flag, long grass and a woman with an umbrella.</title>
       <defs>
         <filter id="hairout" filterUnits="userSpaceOnUse" x="-24" y="-74" width="52" height="44">
@@ -249,7 +254,7 @@
       </defs>
 
       <g id="world">
-        <rect width="360" height="440" fill="url(#sky)"/>
+        <rect width="360" height="530" fill="url(#sky)"/>
 
         <rect width="360" height="190" fill="url(#ceil)" style="opacity:var(--cover,0)"/>
         <g style="opacity:var(--day,1);transform:translate(var(--sdx,0px),var(--sdy,0px))"><g style="opacity:var(--sun,1)">
@@ -265,10 +270,10 @@
         <g class="cloud" style="--cd:-45s; opacity:var(--c4,0)"><g transform="translate(0,150) scale(1.1)"><path d="M10 40 q0-22 24-22 q8-16 30-10 q22-8 30 14 q22 2 20 22 z" fill="var(--cloud)" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/></g></g>
 
         <g filter="url(#rough)">
-          <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 440 L0 440Z" fill="#9fc3a2" stroke="#2a2622" stroke-width="2"/>
-          <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 440 L0 440Z" fill="#b9d5a8" stroke="#2a2622" stroke-width="2"/>
-          <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 440 L0 440Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .7)"/>
-          <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 440 L0 440Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .75)"/>
+          <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 530 L0 530Z" fill="#9fc3a2" stroke="#2a2622" stroke-width="2"/>
+          <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 530 L0 530Z" fill="#b9d5a8" stroke="#2a2622" stroke-width="2"/>
+          <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 530 L0 530Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .7)"/>
+          <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 530 L0 530Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .75)"/>
           <!-- cottage -->
           <rect x="118" y="304" width="96" height="62" fill="#efe3cf" stroke="#2a2622" stroke-width="2.4"/>
           <path d="M108 306 L166 262 L224 306 Z" fill="#b4553a" stroke="#2a2622" stroke-width="2.4" stroke-linejoin="round"/>
@@ -343,8 +348,8 @@
         </g>
         <!-- foreground: path, ground, grass -->
         <g filter="url(#rough)">
-          <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 440 L0 440Z" fill="#a9c79a" stroke="#2a2622" stroke-width="2"/>
-          <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 440 L0 440Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .8)"/>
+          <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 530 L0 530Z" fill="#a9c79a" stroke="#2a2622" stroke-width="2"/>
+          <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 530 L0 530Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .8)"/>
           <path d="M-10 407 Q110 394 215 403 T380 399 L380 421 Q220 427 120 419 T-10 426Z" fill="#e8dcc3" stroke="#2a2622" stroke-width="1.6"/>
         </g>
         <g id="ripples"></g>
@@ -431,14 +436,26 @@
           </g>
         </g>
 
-        <rect width="360" height="440" fill="#101a3a" style="opacity:calc(var(--night,0) * .55)" pointer-events="none"/>
+        <rect width="360" height="530" fill="#101a3a" style="opacity:calc(var(--night,0) * .55)" pointer-events="none"/>
         <g style="opacity:calc(var(--night,0) * (1 - var(--peek,0)))"><rect x="132" y="322" width="22" height="22" fill="#ffd978" stroke="#2a2622" stroke-width="2"/><path d="M143 322 v22 M132 333 h22" stroke="#2a2622" stroke-width="1.6"/></g>
         <g id="flyers"></g>
         <g id="precip"><g class="rain" id="rainG"></g><g class="snow" id="snowG"></g></g>
-        <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="440" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
+        <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="530" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
       </g>
     </svg>
     <div class="hint" id="hint">Drag the scene to play the day</div>
+      <div class="scrub">
+      <div class="tbline"><p class="tbday" id="tbtime"></p><p class="tbclock" id="tbclock"></p></div>
+      <svg id="ribbon" viewBox="0 0 336 66" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="0" aria-valuemax="24">
+        <defs><clipPath id="rclip"><rect x="0" y="22" width="336" height="20" rx="10"/></clipPath><clipPath id="rclip2"><rect x="0" y="45" width="336" height="6" rx="3"/></clipPath></defs>
+        <g id="rbase"></g>
+        <g id="rbub"><rect x="-23" y="1" width="46" height="17" rx="8.5" fill="#2a2622"/><text id="rbubt" y="13" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Georgia,serif">12:00</text></g>
+        <g id="rthumb"><circle cy="32" r="12" fill="#fff" stroke="#2a2622" stroke-width="2"/>
+          <g id="dsun"><circle cy="32" r="6.5" fill="#f7d774" stroke="#2a2622" stroke-width="1.4"/></g>
+          <g id="dmoon" style="opacity:0"><path d="M-2 26 a7 7 0 1 0 9 9 a5.5 5.5 0 1 1 -9 -9z" fill="#f4f1e4" stroke="#2a2622" stroke-width="1.3" stroke-linejoin="round"/></g></g>
+      </svg>
+      </div>
+    </div>
 
     <div class="readout">
       <p class="force" id="force">Force 0 · Calm</p>
@@ -449,15 +466,6 @@
     <div class="timebar">
       <div class="tbtop"><select id="place" title="Where"></select><span id="tbstatus" class="tbstatus"></span></div>
       <div class="week" id="week"></div>
-      <div class="tbline"><p class="tbday" id="tbtime"></p><p class="tbclock" id="tbclock"></p></div>
-      <svg id="ribbon" viewBox="0 0 336 66" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="0" aria-valuemax="24">
-        <defs><clipPath id="rclip"><rect x="0" y="22" width="336" height="20" rx="10"/></clipPath><clipPath id="rclip2"><rect x="0" y="45" width="336" height="6" rx="3"/></clipPath></defs>
-        <g id="rbase"></g>
-        <g id="rbub"><rect x="-23" y="1" width="46" height="17" rx="8.5" fill="#2a2622"/><text id="rbubt" y="13" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Georgia,serif">12:00</text></g>
-        <g id="rthumb"><circle cy="32" r="12" fill="#fff" stroke="#2a2622" stroke-width="2"/>
-          <g id="dsun"><circle cy="32" r="6.5" fill="#f7d774" stroke="#2a2622" stroke-width="1.4"/></g>
-          <g id="dmoon" style="opacity:0"><path d="M-2 26 a7 7 0 1 0 9 9 a5.5 5.5 0 1 1 -9 -9z" fill="#f4f1e4" stroke="#2a2622" stroke-width="1.3" stroke-linejoin="round"/></g></g>
-      </svg>
       <div class="parts" id="parts"></div>
       <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button></div>
       <p class="tbnums" id="tbnums"></p>
