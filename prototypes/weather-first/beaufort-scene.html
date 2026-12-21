@@ -1221,6 +1221,8 @@ const clampN = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (x) => { x = clampN(x); return x * x * (3 - 2 * x); };
 
 /* ---- data ---- */
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { try { Object.keys(localStorage).filter(x => x.startsWith('wf.fc.')).forEach(x => localStorage.removeItem(x)); } catch (e2) {} } } };
+const pl = (en, es) => lang === 'es' ? es : en;
 let DATA = null, state = { day: 0, hour: 12 }, place = 'london', playing = 0;
 const hhmm = (s) => { const t = s.split('T')[1].split(':'); return Number(t[0]) + Number(t[1]) / 60; };
 function parse(j, live) {
@@ -1232,14 +1234,21 @@ function parse(j, live) {
   return { hours, days, live, nowDay, nowHour: hhmm(cur), stamp: cur };
 }
 async function load(id) {
-  const [, lat, lon] = PLACES[id];
+  const [, lat, lon] = PLACES[id]; let cachedAt = 0;
   $('tbstatus').textContent = tt('loading');
   let j = null, live = false;
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,uv_index,cloud_cover,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,precipitation_sum&current=temperature_2m&forecast_days=7&timezone=auto&wind_speed_unit=kmh`;
-    const r = await fetch(url); if (!r.ok) throw new Error(r.status); j = await r.json(); live = true;
-  } catch (e) { j = SNAP[id] || SNAP.london; }
-  DATA = parse(j, live);
+    /* A forecast is kept on this device for 30 minutes (so reopening, switching back or a flaky signal costs no request),
+       and the last good one is used if the network fails, rather than somebody else's weather. */
+    const ck = 'wf.fc.' + id, cached = store.get(ck, null);
+    if (cached && Date.now() - cached.t < 30 * 60e3) { j = cached.j; live = true; cachedAt = cached.t; }
+    else {
+      try { const r = await fetch(url); if (!r.ok) throw new Error(r.status); j = await r.json(); live = true; store.set(ck, { t: Date.now(), j }); }
+      catch (e) { if (cached) { j = cached.j; live = false; cachedAt = cached.t; } else throw e; }
+    }
+  } catch (e) { j = SNAP[id] || null; if (!j) { $('tbstatus').textContent = pl('Could not load the forecast. Check your connection.', 'No se pudo cargar el pronóstico. Revisa tu conexión.'); return; } }
+  DATA = parse(j, live); DATA.cachedAt = cachedAt;
   state = { day: DATA.nowDay, hour: DATA.nowHour };
   buildWeek(); buildParts(); render(true);
   if (live) fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5&forecast_days=5&timezone=auto`)
@@ -1447,7 +1456,7 @@ function label(r) {
   { const ws = wetSpan(state.day), k = kindOf(r), hh2 = (v) => String(v % 24).padStart(2, '0') + ':00';
     if (ws && k !== 'rain' && k !== 'snow' && k !== 'storm') $('sub').textContent += ` · ${tt('rain')} ${hh2(ws[0])}–${hh2(ws[1])}`; }
   if (window._sumKey !== state.day + lang + $('place').value + (DATA && DATA.stamp || '')) { window._sumKey = state.day + lang + $('place').value + (DATA && DATA.stamp || ''); window._sumTxt = summarise(state.day); } $('land').textContent = window._sumTxt; window.daySummaryOn = true;
-  $('tbstatus').textContent = DATA.live ? tt('live') : tt('snap');
+  $('tbstatus').textContent = DATA.live ? tt('live') : DATA.cachedAt ? pl('saved forecast from ', 'pronóstico guardado de las ') + new Date(DATA.cachedAt).toTimeString().slice(0, 5) : tt('snap');
   $('hint').textContent = tt('hint'); $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
 }
 
@@ -1710,8 +1719,7 @@ $('tbnow').onclick = () => { stopPlay(); window.DEMO_FULL = false; $('fullMoon')
 $('tbnumsb').onclick = () => $('tbnums').classList.toggle('open');
 $('lang').addEventListener('change', () => { if (DATA) { buildWeek(); buildParts(); render(false); } });
 /* ---- choosing a place: search, "use my location", saved places (remembered on this device) ---- */
-const DEFAULT_IDS = Object.keys(PLACES), pl = (en, es) => lang === 'es' ? es : en;
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const DEFAULT_IDS = Object.keys(PLACES);
 let mine = store.get('wf.places', []);           // [{id, name, lat, lon}] added by the person
 mine.forEach(m => { PLACES[m.id] = [m.name, m.lat, m.lon]; });
 function addOption(id) { if ([...$('place').options].some(o => o.value === id)) return; const o = document.createElement('option'); o.value = id; o.textContent = PLACES[id][0]; $('place').appendChild(o); }
@@ -1759,9 +1767,12 @@ $('placeQ').oninput = () => {
 $('placeGeo').onclick = () => {
   const msg = $('placeMsg');
   if (!navigator.geolocation || !window.isSecureContext) { msg.textContent = pl('Your location needs a secure (https) page. Search for a place instead.', 'La ubicación necesita una página segura (https). Busca un lugar.'); return; }
+  const last = store.get('wf.fix', null), apply = (lat, lon) => { const id = 'me'; mine = mine.filter(m => m.id !== id); savePlace(id, pl('My location', 'Mi ubicación'), lat, lon); choose(id); };
+  if (last && Date.now() - last.t < 30 * 60e3) { apply(last.lat, last.lon); return; }   // a fix under half an hour old is reused: no new prompt
   msg.textContent = pl('Finding you…', 'Buscándote…');
   navigator.geolocation.getCurrentPosition(
-    (pos) => { const lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100, id = 'me'; mine = mine.filter(m => m.id !== id); savePlace(id, pl('My location', 'Mi ubicación'), lat, lon); choose(id); },
+    (pos) => { const lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100;   // two decimals is about 1 km
+      store.set('wf.fix', { t: Date.now(), lat, lon }); apply(lat, lon); },
     () => { msg.textContent = pl('Could not get your location. Search for a place instead.', 'No se pudo obtener tu ubicación. Busca un lugar.'); },
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
 };
