@@ -222,6 +222,19 @@
   .flash { opacity: 0; animation: flash 7s linear infinite; }
   @keyframes flash { 0%, 90% { opacity: 0; } 91% { opacity: .9; } 92% { opacity: .1; } 93% { opacity: .75; } 96%, 100% { opacity: 0; } }
 
+  /* PENCIL LOOK: thin soft ink, colour laid in a little off the line, paper grain, weather that moves in steps like a flip-book */
+  svg#scene[data-look="chalabi"] .rain { stroke: #5f87a3; stroke-width: 1.6px; opacity: 1; }
+  svg#scene[data-look="chalabi"] .drop { animation-timing-function: steps(16, end); }
+  svg#scene[data-look="chalabi"] .drop:nth-child(3n) { stroke-dasharray: 8 3; }
+  svg#scene[data-look="chalabi"] .drop:nth-child(5n) { stroke-dasharray: 5 4; }
+  svg#scene[data-look="chalabi"] .flake { animation-timing-function: steps(34, end); }
+  svg#scene[data-look="chalabi"] .flake > g { animation-timing-function: steps(3, end); }
+  svg#scene[data-look="chalabi"] .mist { animation-timing-function: steps(14, end); }
+  svg#scene[data-look="chalabi"] .ripple-ring { animation-timing-function: steps(5, end); }
+  svg#scene[data-look="chalabi"] .star { animation-timing-function: steps(3, end); }
+  svg#scene[data-look="chalabi"] .flash { animation-timing-function: steps(1, end); }
+  svg#scene .fl { translate: 1.3px .9px; }
+  svg#scene .fl.big { translate: 2.2px 1.6px; }
   body.reduce *, body.reduce { animation-play-state: paused !important; }
   @media (prefers-reduced-motion: reduce) { * { animation-play-state: paused !important; } }
 </style>
@@ -248,6 +261,7 @@
           <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="n"/>
           <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
         </filter>
+        <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .30  0 0 0 0 .27  0 0 0 0 .23  0 0 0 1.5 -.62"/></filter>
         <linearGradient id="fogv" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style="stop-color:var(--fogc);stop-opacity:0"/><stop offset=".45" style="stop-color:var(--fogc);stop-opacity:.85"/><stop offset="1" style="stop-color:var(--fogc);stop-opacity:.95"/>
         </linearGradient>
@@ -448,6 +462,7 @@
         <g id="precip"><g class="rain" id="rainG"></g><g class="snow" id="snowG"></g></g>
         <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="530" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
       </g>
+      <rect id="grainR" width="360" height="530" filter="url(#grain)" pointer-events="none" style="display:none;mix-blend-mode:multiply;opacity:.5"/>
     </svg>
     <div class="hint" id="hint">Drag the scene to play the day</div>
       <div class="scrub">
@@ -498,6 +513,7 @@
       <div class="row">
         <button id="ramp">▶ Ramp 0 → 12</button>
         <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option><option value="frog">Frog</option></select>
+        <select id="look" title="Drawing style"><option value="chalabi">Pencil look</option><option value="heavy">Heavy look</option></select>
         <select id="lang"><option value="en">English</option><option value="es">Español</option></select>
         <label style="gap:6px;align-items:center"><input id="reduce" type="checkbox"> reduce motion</label>
       </div>
@@ -921,7 +937,7 @@ function walk(t) {
     for (const c of CLOUDS) {
       c.x += cloudCur * c.k * dt;
       if (c.x > 370) c.x = -c.w;
-      c.el.style.transform = `translateX(${c.x.toFixed(1)}px)`;
+      if (!window.STEP_CLOUDS || t - (c.t || 0) > 140) { c.t = t; c.el.style.transform = `translateX(${c.x.toFixed(1)}px)`; }
     }
     wx -= walkSpeed * dt;
     if (wx < -50) wx = 410;
@@ -1266,6 +1282,74 @@ $('place').onchange = (e) => { stopPlay(); place = e.target.value; load(place); 
 $('lang').addEventListener('change', () => { if (DATA) { buildWeek(); buildParts(); render(false); } });
 Object.entries(PLACES).forEach(([id, p]) => { const o = document.createElement('option'); o.value = id; o.textContent = p[0]; $('place').appendChild(o); });
 load(place);
+})();
+</script>
+
+<script>
+/* PENCIL LOOK ------------------------------------------------------------------------------------------------
+   One pass over the finished scene. It does not redraw anything: it thins every ink line, swaps the fills for the
+   muted pencil-page palette, lays each filled shape's colour in a hair off its outline (a clone, drawn first), and
+   turns on grain and stepped weather. Turning it off puts every attribute back. */
+(() => {
+  const svgEl = document.getElementById('scene');
+  const INK = '#2a2622';
+  const PAL = { '#9fc3a2':'#a9bf9a', '#b9d5a8':'#c6d0a0', '#a9c79a':'#9db98e', '#efe3cf':'#f6e7a8', '#b4553a':'#b4501a',
+    '#c9b79a':'#d9c18a', '#a89677':'#c4ab72', '#f6d98a':'#f1c84b', '#7a5a3c':'#a26a3c', '#f7d774':'#f1c84b', '#ffd978':'#f1c84b',
+    '#c8553d':'#bf5a2c', '#b44a34':'#a8481f', '#3b7f8c':'#3b6f93', '#e3a92b':'#d9a02a', '#6dbb58':'#7ea163', '#f6d04d':'#f1c84b',
+    '#3f8350':'#3d6b4f', '#58a566':'#7ea163', '#3f7a52':'#3d6b4f', '#c58a1a':'#c9962a', '#e8dcc3':'#e4ded3', '#7d3724':'#8a3f1c' };
+  let on = false, clones = [];
+  const SHAPES = 'path,circle,ellipse,rect';
+  function regions() {
+    const house = svgEl.querySelector('rect[x="118"][y="304"]');
+    return [document.getElementById('walker'), house && house.parentNode, ...svgEl.querySelectorAll('.cloud')].filter(Boolean);
+  }
+  function enable() {
+    if (on) return; on = true;
+    svgEl.dataset.look = 'chalabi'; window.STEP_CLOUDS = true;
+    const all = [...svgEl.querySelectorAll('#world *')];
+    for (const e of all) {
+      if (e.closest('defs,#lightning')) continue;
+      const st = e.getAttribute('stroke'), fl = e.getAttribute('fill');
+      if (st === INK || (st && st.toLowerCase() === INK)) {
+        const w = parseFloat(e.getAttribute('stroke-width')); if (w) { e.dataset.ow = e.getAttribute('stroke-width'); e.setAttribute('stroke-width', (w >= 3 ? w * .8 : Math.max(.7, w * .62)).toFixed(2)); }
+      } else if (st && st !== 'none' && fl === 'none' || (st && e.getAttribute('stroke-linecap') === 'round' && parseFloat(e.getAttribute('stroke-width')) >= 3)) {
+        const w = parseFloat(e.getAttribute('stroke-width')); if (w >= 2.8) { e.dataset.ow = e.getAttribute('stroke-width'); e.setAttribute('stroke-width', (w * .86).toFixed(2)); e.classList.add('fl'); e.dataset.fl = '1'; }
+      }
+      if (fl && PAL[fl.toLowerCase()]) { e.dataset.of = fl; e.setAttribute('fill', PAL[fl.toLowerCase()]); }
+      if (st && PAL[st.toLowerCase()]) { e.dataset.os = st; e.setAttribute('stroke', PAL[st.toLowerCase()]); }
+    }
+    // colour laid in off the outline: a fill-only clone drawn first, the original keeps only its line
+    for (const r of regions()) {
+      for (const e of [...r.querySelectorAll(SHAPES)]) {
+        const fl = e.getAttribute('fill'), st = e.getAttribute('stroke');
+        if (!fl || fl === 'none' || fl.startsWith('url(') || st !== INK && !e.dataset.ow || e.id || e.closest('[filter]') || e.dataset.fl) continue;
+        if (!e.dataset.ow) continue;
+        const c = e.cloneNode(false); c.removeAttribute('id'); c.setAttribute('stroke', 'none'); c.classList.add('fl'); c.dataset.clone = '1';
+        if (e.getAttribute('rx') > 30 || e.getAttribute('width') > 60) c.classList.add('big');
+        e.parentNode.insertBefore(c, e); e.style.fill = 'none'; e.dataset.split = '1'; clones.push(c);
+      }
+    }
+    const g = document.getElementById('grainR'); g.style.display = '';
+  }
+  function disable() {
+    if (!on) return; on = false;
+    svgEl.dataset.look = 'heavy'; window.STEP_CLOUDS = false;
+    clones.forEach((c) => c.remove()); clones = [];
+    for (const e of svgEl.querySelectorAll('[data-ow],[data-of],[data-os],[data-split],[data-fl]')) {
+      if (e.dataset.ow) e.setAttribute('stroke-width', e.dataset.ow);
+      if (e.dataset.of) e.setAttribute('fill', e.dataset.of);
+      if (e.dataset.os) e.setAttribute('stroke', e.dataset.os);
+      if (e.dataset.split) e.style.fill = '';
+      if (e.dataset.fl) e.classList.remove('fl');
+      delete e.dataset.ow; delete e.dataset.of; delete e.dataset.os; delete e.dataset.split; delete e.dataset.fl;
+    }
+    document.getElementById('grainR').style.display = 'none';
+  }
+  const sel = document.getElementById('look');
+  sel.onchange = () => (sel.value === 'chalabi' ? enable() : disable());
+  const q = new URLSearchParams(location.search).get('look');
+  if (q === 'heavy') sel.value = 'heavy'; else enable();
+  window.lookEnable = enable; window.lookDisable = disable;
 })();
 </script>
 </body>
