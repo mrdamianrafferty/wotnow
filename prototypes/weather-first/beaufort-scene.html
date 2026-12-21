@@ -1335,8 +1335,8 @@ function pushToScene(day, hour) {
     const [, mo, da] = d.date.split('-').map(Number), pp = moonPhase(d.date), full = 1 - Math.min(1, Math.abs(pp - .5) / .05);
     const harvest = full * ((mo === 9 && da >= 8) || (mo === 10 && da <= 12) ? 1 : 0), low = 1 - Math.sin(Math.PI * clampN(mu));
     window.setHarvest(Math.max(harvest, .35 * low), harvest, low);
-    /* werewolf: only within about an hour of midnight, on a night close to full moon, with a visible moon */
-    const dm = Math.min(hour, 24 - hour), wolf = clampN((1.5 - dm) / .5) * clampN((full - .2) / .2) * ((r.cover < 80 && rain < .15 && fog < .5) ? 1 : 0);
+    /* werewolf: only within about an hour of midnight, on a night close to full moon, cloud or not (but not in rain or fog) */
+    const dm = Math.min(hour, 24 - hour), wolf = clampN((1.5 - dm) / .5) * clampN((full - .2) / .2) * ((rain < .15 && fog < .5) ? 1 : 0);
     svg.style.setProperty('--wolf', wolf.toFixed(2)); }
   setWeather({ cover: clampN(r.cover / 100), rain, snow, fog, thunder: storm, temp: r.temp });
   return r;
@@ -1681,7 +1681,7 @@ $('fullMoon').onclick = () => {
   if (near < 0) window.DEMO_FULL = true;               // no real full moon in the forecast: fake one so the wolf can be seen
   state.day = near < 0 ? DATA.nowDay : near; state.hour = 0; render(true);
   const hidden = parseFloat(svg.style.getPropertyValue('--wolf')) < .05;
-  $('fullMoon').textContent = '🌕 Full-moon midnight' + (near < 0 ? ' (demo: none in forecast)' : hidden ? ' (wolf hidden: cloud or rain)' : '');
+  $('fullMoon').textContent = '🌕 Full-moon midnight' + (near < 0 ? ' (demo: none in forecast)' : hidden ? ' (wolf hidden: rain or fog)' : '');
 };
 $('tbnow').onclick = () => { stopPlay(); window.DEMO_FULL = false; $('fullMoon').textContent = '🌕 Full-moon midnight'; state.day = DATA.nowDay; state.hour = DATA.nowHour; render(true); };
 $('tbnumsb').onclick = () => $('tbnums').classList.toggle('open');
