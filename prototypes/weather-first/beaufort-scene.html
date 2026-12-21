@@ -66,7 +66,8 @@
   .stage { position:relative; }
   .scrub { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(255,253,247,.94); border:1px solid rgba(42,38,34,.25); border-radius:16px; padding:4px 10px 0; }
   .scrub { cursor:ew-resize; touch-action:pan-y; }
-  .scrub .tbline { margin:0 2px; } .scrub .tbday { font-size:14px; } .scrub .tbclock { font-size:18px; }
+  .scrub .tbline { margin:0 2px; } .scrub .tbday { font-size:14px; }
+  #clock { position:absolute; top:8px; right:8px; width:56px; height:56px; pointer-events:none; filter:drop-shadow(0 1px 2px rgba(42,38,34,.25)); }
   .scrub #ribbon { margin:0; }
   .hint { position:absolute; top:12px; left:50%; transform:translateX(-50%); background:rgba(42,38,34,.78); color:#fff; font-size:13px; padding:6px 12px; border-radius:999px; pointer-events:none; transition:opacity .6s; white-space:nowrap; }
   .hint.gone { opacity:0; }
@@ -276,7 +277,7 @@
         <rect width="360" height="530" fill="url(#sky)"/>
 
         <rect width="360" height="190" fill="url(#ceil)" style="opacity:var(--cover,0)"/>
-        <g style="opacity:var(--day,1);transform:translate(var(--sdx,0px),var(--sdy,0px))"><g style="opacity:var(--sun,1)">
+        <g style="opacity:var(--day,1);transform:translate(var(--sdx,0px),var(--sdy,0px))"><g transform="translate(-62 30)" style="opacity:var(--sun,1)">
           <circle cx="272" cy="78" r="38" fill="#fff3c4" opacity=".55"/>
           <circle cx="272" cy="78" r="24" fill="#f7d774" stroke="#2a2622" stroke-width="2"/>
         </g></g>
@@ -465,10 +466,18 @@
         <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="530" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
       </g>
           </svg>
+    <svg id="clock" viewBox="-33 -33 66 66" aria-hidden="true">
+      <circle id="ckFace" r="30" fill="#fffdf7" stroke="#2a2622" stroke-width="1.6"/>
+      <g id="ckTicks"></g>
+      <g id="ckNums" font-family="Georgia,serif" font-size="8" text-anchor="middle" fill="#2a2622"><text y="-18.4">12</text><text x="19.4" y="2.8">3</text><text y="22.4">6</text><text x="-19.4" y="2.8">9</text></g>
+      <path id="ckH" d="M0 3 L0 -14" stroke="#2a2622" stroke-width="2.6" stroke-linecap="round"/>
+      <path id="ckM" d="M0 4 L0 -22" stroke="#2a2622" stroke-width="1.7" stroke-linecap="round"/>
+      <circle r="2.2" id="ckDot" fill="#2a2622"/>
+    </svg>
     <div id="grainD" style="display:none"></div>
     <div class="hint" id="hint">Drag the scene to play the day</div>
       <div class="scrub">
-      <div class="tbline"><p class="tbday" id="tbtime"></p><p class="tbclock" id="tbclock"></p></div>
+      <div class="tbline"><p class="tbday" id="tbtime"></p></div>
       <svg id="ribbon" viewBox="0 0 336 66" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="0" aria-valuemax="24">
         <defs><clipPath id="rclip"><rect x="0" y="22" width="336" height="20" rx="10"/></clipPath><clipPath id="rclip2"><rect x="0" y="45" width="336" height="6" rx="3"/></clipPath></defs>
         <g id="rbase"></g>
@@ -1192,11 +1201,22 @@ function setMoon() {
 }
 window.moonDebug = (p) => { const flip = p > .5 ? 'scale(-1 1)' : ''; [['moonLit', 16], ['moonLit2', 7]].forEach(([id, r]) => { const e = $(id); e.setAttribute('d', moonD(p, r)); e.setAttribute('transform', flip); }); };
 function hideHint() { $('hint').classList.add('gone'); }
+const ckT = document.getElementById('ckTicks');
+for (let i = 0; i < 12; i++) { if (i % 3 === 0) continue; const a = i * Math.PI / 6, c = Math.cos(a), sn = Math.sin(a), l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); l.setAttribute('d', `M${(sn * 25).toFixed(1)} ${(-c * 25).toFixed(1)} L${(sn * 28).toFixed(1)} ${(-c * 28).toFixed(1)}`); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', '1.2'); l.setAttribute('stroke-linecap', 'round'); ckT.appendChild(l); }
+function drawClock(h) {
+  const hr = h % 12, night = parseFloat(svg.style.getPropertyValue('--night')) > .5, ink = night ? '#f4f1e4' : '#2a2622';
+  const F = document.getElementById('clock');
+  F.style.color = ink; document.getElementById('ckFace').setAttribute('fill', night ? '#2b3558' : '#fffdf7'); document.getElementById('ckFace').setAttribute('stroke', ink);
+  document.getElementById('ckNums').setAttribute('fill', ink); document.getElementById('ckDot').setAttribute('fill', ink);
+  for (const id of ['ckH', 'ckM']) document.getElementById(id).setAttribute('stroke', ink);
+  document.getElementById('ckH').setAttribute('transform', `rotate(${(hr * 30).toFixed(1)})`);
+  document.getElementById('ckM').setAttribute('transform', `rotate(${((h % 1) * 360).toFixed(1)})`);
+}
 function label(r) {
   const d = new Date(DATA.days[state.day].date + 'T12:00'), wd = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(d);
   const rel = state.day === DATA.nowDay ? tt('today') : state.day === DATA.nowDay + 1 ? tt('tomorrow') : '';
   const q = Math.round(state.hour * 4) / 4, hh = String(Math.floor(q) % 24).padStart(2, '0'), mm = String(Math.round((q % 1) * 60)).padStart(2, '0');
-  $('tbtime').textContent = `${rel ? rel + ' · ' : ''}${wd}`; $('tbclock').textContent = `${hh}:${mm}`;
+  $('tbtime').textContent = `${rel ? rel + ' · ' : ''}${wd}`; drawClock(state.hour);
   const dd = DATA.days[state.day], hm = (v) => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
   $('tbnums').textContent = `${Math.round(r.temp)}°C · ${Math.round(r.wind)} km/h (${tt('gusts')} ${Math.round(r.gust)}) · ${tt('rain')} ${r.precip.toFixed(1)} mm/h · ${tt('cloud')} ${Math.round(r.cover)}% · ${tt('rise')} ${hm(dd.rise)}, ${tt('set')} ${hm(dd.set)} · ${Math.round(dd.tmin)}–${Math.round(dd.tmax)}°C`;
   { const ws = wetSpan(state.day), k = kindOf(r), hh2 = (v) => String(v % 24).padStart(2, '0') + ':00';
