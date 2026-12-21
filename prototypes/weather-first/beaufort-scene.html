@@ -154,8 +154,13 @@
   svg[data-pose="indoors"] #walker { display: none; }
   /* who is out walking: the same rig either way, only the drawing differs */
   svg[data-who="person"] .who-p, svg[data-who="person"] .who-g,
-  svg[data-who="panda"] .who-w, svg[data-who="panda"] .who-wg, svg[data-who="panda"] .who-g,
-  svg[data-who="gent"] .who-w, svg[data-who="gent"] .who-p, svg[data-who="gent"] .no-g { display: none !important; }
+  svg[data-who="panda"] .who-w, svg[data-who="panda"] .who-wg, svg[data-who="panda"] .who-g, svg[data-who="panda"] .who-wf,
+  svg[data-who="gent"] .who-w, svg[data-who="gent"] .who-p, svg[data-who="gent"] .no-g, svg[data-who="gent"] .who-wf,
+  svg[data-who="frog"] .who-w, svg[data-who="frog"] .who-p, svg[data-who="frog"] .who-g, svg[data-who="frog"] .no-f,
+  svg:not([data-who="frog"]) .who-f { display: none !important; }
+  svg[data-who="frog"] .skin, svg[data-who="frog"] .hand { fill: #6dbb58; }
+  svg[data-who="frog"] .sleeve, svg[data-who="frog"] .leg .who-wg { stroke: #6dbb58; }
+  svg[data-who="frog"] .leg ellipse { fill: #5aa84a; }
   svg[data-who="panda"] .hand { fill: #2a2622; }
   svg[data-who="gent"] .skin, svg[data-who="gent"] .hand { fill: #f0b890; }
   svg[data-who="gent"] .sleeve { stroke: #8a8f98; }
@@ -275,6 +280,10 @@
             <ellipse cx="143.5" cy="339.8" rx="3.6" ry="1.2" fill="#e6c870" stroke="#2a2622" stroke-width=".7"/>
             <path d="M141 331.4 q1.6 -2.2 3.8 -.6" stroke="#fff" stroke-width="1" fill="none" opacity=".75"/>
             <path d="M139.4 332.6 q-.8 -2 .6 -3.2 M146.4 332 q.6 -2.2 -.2 -3.4" stroke="#e6c870" stroke-width="1" fill="none" stroke-linecap="round"/></g>
+          <g class="who-f"><circle cx="139.6" cy="332.8" r="2.6" fill="#6dbb58" stroke="#2a2622" stroke-width="1.1"/><circle cx="146.8" cy="332.8" r="2.6" fill="#6dbb58" stroke="#2a2622" stroke-width="1.1"/>
+            <circle cx="143" cy="337" r="6.2" fill="#6dbb58" stroke="#2a2622" stroke-width="1.5"/>
+            <circle cx="139.6" cy="332.6" r="1.5" fill="#fff"/><circle cx="146.8" cy="332.6" r="1.5" fill="#fff"/><circle cx="139.1" cy="332.7" r=".8" fill="#2a2622"/><circle cx="146.3" cy="332.7" r=".8" fill="#2a2622"/>
+            <path d="M139 339.2 Q143 342 147.4 339" stroke="#2a2622" stroke-width="1" fill="none" stroke-linecap="round"/></g>
           <g class="who-p"><circle cx="139" cy="332.6" r="2.5" fill="#2a2622"/><circle cx="147.4" cy="332.6" r="2.5" fill="#2a2622"/>
             <circle cx="143" cy="337" r="6.2" fill="#fff" stroke="#2a2622" stroke-width="1.5"/>
             <ellipse cx="140.6" cy="336" rx="1.8" ry="2.3" transform="rotate(24 140.6 336)" fill="#2a2622"/><ellipse cx="145.4" cy="336" rx="1.8" ry="2.3" transform="rotate(-24 145.4 336)" fill="#2a2622"/>
@@ -330,11 +339,22 @@
             <path class="who-g" d="M0 -26 V-17 M-3 -22 H3" stroke="#5d626b" stroke-width="1.2"/>
             <ellipse class="who-p" cx="0" cy="-23" rx="11.5" ry="13" fill="#fff" stroke="#2a2622" stroke-width="2"/>
             <path class="who-p" d="M-11 -29 Q0 -37 11 -29 Q8 -24 0 -24 Q-8 -24 -11 -29Z" fill="#2a2622"/>
+            <ellipse class="who-f" cx="0" cy="-24" rx="11.5" ry="12.5" fill="#6dbb58" stroke="#2a2622" stroke-width="2"/>
+            <ellipse class="who-f" cx="-1" cy="-22" rx="7" ry="8.5" fill="#eef3bd"/>
+            <path class="who-f" d="M-8 -24 q2 -2.4 4 0 M-2 -19 q2 -2.4 4 0" stroke="#d6dd96" stroke-width="1" fill="none" stroke-linecap="round"/>
             <g class="scarf who-g"><path d="M4 -36.5 L25 -35.5 L28 -32.6 L25 -29.8 L4 -32.5 Z" fill="#7b4fa3" stroke="#2a2622" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 -35.4 L12 -30.8 M18 -35.2 L18 -30.6" stroke="#d9c6ee" stroke-width="1.3"/></g>
             <g class="scarf no-g"><path d="M4 -37 Q18 -40 33 -35 L32 -30 Q18 -33 3 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/></g>
             <path class="no-g" d="M-6 -38 Q0 -41 6 -38 L6 -33 Q0 -35 -6 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/>
             <circle class="who-wg skin" cx="0" cy="-46" r="7.2" fill="#f2cfa6" stroke="#2a2622" stroke-width="1.8"/>
-            <g class="who-wg"><circle cx="-3.4" cy="-45" r="1.4" fill="#2a2622"/><path d="M-5.6 -42.4 q2.2 1.6 4.4 0" stroke="#2a2622" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
+            <g class="who-f">
+              <circle cx="-4.6" cy="-51" r="3.8" fill="#6dbb58" stroke="#2a2622" stroke-width="1.8"/><circle cx="3.8" cy="-51" r="3.8" fill="#6dbb58" stroke="#2a2622" stroke-width="1.8"/>
+              <circle cx="-4.8" cy="-51.2" r="2.5" fill="#fff"/><circle cx="3.6" cy="-51.2" r="2.5" fill="#fff"/>
+              <circle cx="-5.6" cy="-51" r="1.4" fill="#2a2622"/><circle cx="2.8" cy="-51" r="1.4" fill="#2a2622"/>
+              <path d="M-6.8 -43.6 Q-1.4 -39.6 5.4 -43.8" stroke="#2a2622" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+              <circle cx="-3.4" cy="-46.4" r=".55" fill="#2a2622"/><circle cx="1.2" cy="-46.4" r=".55" fill="#2a2622"/>
+              
+            </g>
+            <g class="who-wg no-f"><circle cx="-3.4" cy="-45" r="1.4" fill="#2a2622"/><path d="M-5.6 -42.4 q2.2 1.6 4.4 0" stroke="#2a2622" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
             <g class="p p-hat who-w"><path d="M-7.6 -49 Q0 -62 7.6 -49 Z" fill="#3b7f8c" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/><rect x="-8.2" y="-50.4" width="16.4" height="3.6" rx="1.6" fill="#2f6670" stroke="#2a2622" stroke-width="1.4"/><circle cx="0" cy="-56.2" r="2.6" fill="#e3a92b" stroke="#2a2622" stroke-width="1.2"/></g>
             <g class="p p-hair who-w"><path d="M2 -52 q9 -5 17 -1 M4 -49 q10 -2 16 3 M5 -47 q8 2 14 7" stroke="#6a4a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-7 -49 Q0 -56 7 -49" stroke="#6a4a2c" stroke-width="3" fill="none" stroke-linecap="round"/></g>
 
@@ -420,7 +440,7 @@
       </div>
       <div class="row">
         <button id="ramp">▶ Ramp 0 → 12</button>
-        <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option><option value="gent">Comb-over gent</option></select>
+        <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option><option value="gent">Comb-over gent</option><option value="frog">Frog</option></select>
         <select id="lang"><option value="en">English</option><option value="es">Español</option></select>
         <label style="gap:6px;align-items:center"><input id="reduce" type="checkbox"> reduce motion</label>
       </div>
@@ -793,7 +813,7 @@ function apply() {
   /* the umbrella and the hat are lost once, on the way up through force 8; they come back when it calms.
      The gent loses more, in order: cap at force 7, then the hairpiece at force 8, while he is still on the path (at force 9 he is indoors). */
   const gent = svg.dataset.who === 'gent';
-  if (p.force >= 8 && prevForce < 8) { blow(goneUmbrella); if (!gent) setTimeout(() => blow(goneHat), 500); }
+  if (p.force >= 8 && prevForce < 8) { blow(goneUmbrella); if (!gent && svg.dataset.who !== 'frog') setTimeout(() => blow(goneHat), 500); }
   if (gent && p.force >= 7 && prevForce < 7) blow(goneCap);
   if (gent && p.force >= 8 && prevForce < 8) setTimeout(() => blow(goneWig), 350);
   if (p.force < 8) { goneUmbrella.style.display = 'none'; goneHat.style.display = 'none'; }
