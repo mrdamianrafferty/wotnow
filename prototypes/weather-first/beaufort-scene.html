@@ -1338,6 +1338,13 @@ async function load(id) {
   buildWeek(); buildParts(); render(true);
   if (live) fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5&forecast_days=5&timezone=auto`)
     .then((r) => r.ok ? r.json() : null).then((a) => { if (a && a.hourly && DATA && DATA.stamp) { DATA.air = a.hourly.pm2_5; render(false); } }).catch(() => {});
+  /* the sea: waves, water temperature and tide level. Only places near a coast get an answer. Cached like the forecast. */
+  if (live) {
+    const sk = 'wf.sea.' + id, sc = store.get(sk), useSea = (m) => { if (m && m.hourly && DATA && DATA.stamp && Math.abs(m.latitude - lat) < .3 && Math.abs(m.longitude - lon) < .3 && m.hourly.wave_height && m.hourly.wave_height.some((x) => x != null)) { DATA.sea = m.hourly; render(false); } };
+    if (sc && Date.now() - sc.t < 30 * 60e3) useSea(sc.j);
+    else fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature,sea_level_height_msl&forecast_days=7&timezone=auto`)
+      .then((r) => r.ok ? r.json() : null).then((m) => { if (m) { store.set(sk, { t: Date.now(), j: m }); useSea(m); } }).catch(() => { if (sc) useSea(sc.j); });
+  }
 }
 
 /* ---- reading one moment (hours are interpolated so dragging is smooth) ---- */
@@ -1577,7 +1584,7 @@ function halfClock(h, lang) {
   return `${H % 12 || 12}${half}${H < 12 ? 'am' : 'pm'}`;
 }
 const LT = {
-  en: { temperature: 'Temperature', wind: 'Wind', rain: 'Rain', sky: 'Sky and light', air: 'Air', night: 'After dark', low: 'low', high: 'high', now: 'now',
+  en: { temperature: 'Temperature', wind: 'Wind', rain: 'Rain', sky: 'Sky and light', air: 'Air', sea: 'Sea', tideT: 'tide', night: 'After dark', low: 'low', high: 'high', now: 'now',
     tw: ['Freezing', 'Cold', 'Chilly', 'Mild', 'Warm', 'Hot'], tsent: (w, t, lo, hi) => `${w}, ${t}° now; the day runs from ${lo}° to ${hi}°`, tfact: (lo, hi) => `Lowest ${lo}° · highest ${hi}°`,
     bf: ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane'],
     wsent: (n, c, g) => `${n} from the ${c}${g ? `, gusting to ${g} km/h` : ''}`, wfact: (w, g) => `${w} km/h${g >= w + 12 ? ` · gusts to ${g} km/h` : ''}`,
@@ -1587,9 +1594,15 @@ const LT = {
     skyNow: (c) => `Sky now: ${c < 15 ? 'clear' : c < 40 ? 'mostly clear' : c < 65 ? 'partly cloudy' : c < 90 ? 'mostly cloudy' : 'cloudy'}`,
     airs: (f) => f < 1 / 3 ? 'Clean air: very little fine dust' : f < .6 ? 'Fairly clean air: a little fine dust' : f < 1 ? 'Getting dusty: a fair bit of fine dust' : 'Dusty air: a lot of fine dust',
     airf: (pm) => `Fine dust ${pm} · the WHO's daily guideline is 15`, clean: 'clean', dusty: 'dusty',
+    seaw: ['Flat calm', 'Smooth sea', 'Slight sea', 'Moderate sea', 'Rough sea', 'Very rough sea', 'Huge seas'],
+    seah: ['ankle-high', 'knee-high', 'waist-high', 'chest-high', 'about head-high', 'taller than a person', 'as tall as a double-decker bus', 'taller than a double-decker bus'],
+    seas: (w, h, hi, t, c) => h < .1 ? `${w}: hardly a ripple` : `${w}: waves ${hi}${t >= 10 ? ', long and slow' : t <= 5 ? ', short and choppy' : ''}, coming from the ${c}`,
+    seatw: ['very cold', 'cold', 'cool', 'mild', 'warm', 'very warm'], seatemp: (w, t) => `The water is ${w}, ${t}°`,
+    tidew: (up, when) => `The tide is ${up ? 'coming in' : 'going out'}, ${up ? 'high' : 'low'} water ${when}`,
+    seaf: (h, t, sst) => `Waves ${h} m${t ? ` every ${t} s` : ''}${sst != null ? ` · sea ${sst}°` : ''} · tide from a coarse sea model, not tide tables`,
     ph: ['No moon tonight (new moon)', 'A thin moon, growing', 'Half moon, growing', 'Nearly full, growing', 'Full moon', 'Nearly full, shrinking', 'Half moon, shrinking', 'A thin moon, shrinking'], lit: (p) => `${p}% of it lit`, up: (a, b) => `Up from around ${halfClock(a, 'en')} to ${halfClock(b, 'en')}`, unit: 'km/h',
     cmp: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] },
-  es: { temperature: 'Temperatura', wind: 'Viento', rain: 'Lluvia', sky: 'Cielo y luz', air: 'Aire', night: 'Después del anochecer', low: 'mín.', high: 'máx.', now: 'ahora',
+  es: { temperature: 'Temperatura', wind: 'Viento', rain: 'Lluvia', sky: 'Cielo y luz', air: 'Aire', sea: 'Mar', tideT: 'marea', night: 'Después del anochecer', low: 'mín.', high: 'máx.', now: 'ahora',
     tw: ['Helador', 'Frío', 'Fresco', 'Templado', 'Cálido', 'Caluroso'], tsent: (w, t, lo, hi) => `${w}, ${t}° ahora; el día va de ${lo}° a ${hi}°`, tfact: (lo, hi) => `Mínima ${lo}° · máxima ${hi}°`,
     bf: ['Calma', 'Ventolina', 'Brisa muy débil', 'Brisa débil', 'Brisa moderada', 'Brisa fresca', 'Brisa fuerte', 'Viento fuerte', 'Temporal', 'Temporal fuerte', 'Tempestad', 'Tempestad violenta', 'Huracán'],
     wsent: (n, c, g) => `${n} del ${c}${g ? `, con rachas de ${g} km/h` : ''}`, wfact: (w, g) => `${w} km/h${g >= w + 12 ? ` · rachas de ${g} km/h` : ''}`,
@@ -1600,6 +1613,12 @@ const LT = {
     skyNow: (c) => `Cielo ahora: ${c < 15 ? 'despejado' : c < 40 ? 'poco nuboso' : c < 65 ? 'parcialmente nublado' : c < 90 ? 'muy nuboso' : 'nublado'}`,
     airs: (f) => f < 1 / 3 ? 'Aire limpio: muy poco polvo fino' : f < .6 ? 'Aire bastante limpio: algo de polvo fino' : f < 1 ? 'El aire se carga: bastante polvo fino' : 'Aire polvoriento: mucho polvo fino',
     airf: (pm) => `Polvo fino ${pm} · la guía diaria de la OMS es 15`, clean: 'limpio', dusty: 'polvoriento',
+    seaw: ['Mar en calma', 'Mar llana', 'Mar algo movida', 'Mar movida', 'Mar gruesa', 'Mar muy gruesa', 'Mar arbolada'],
+    seah: ['a la altura del tobillo', 'a la altura de la rodilla', 'a la altura de la cintura', 'a la altura del pecho', 'a la altura de la cabeza', 'más altas que una persona', 'tan altas como un autobús de dos pisos', 'más altas que un autobús de dos pisos'],
+    seas: (w, h, hi, t, c) => h < .1 ? `${w}: apenas una ondulación` : `${w}: olas ${hi}${t >= 10 ? ', largas y lentas' : t <= 5 ? ', cortas y picadas' : ''}, del ${c}`,
+    seatw: ['muy fría', 'fría', 'fresca', 'templada', 'cálida', 'muy cálida'], seatemp: (w, t) => `El agua está ${w}, ${t}°`,
+    tidew: (up, when) => `La marea está ${up ? 'subiendo, pleamar' : 'bajando, bajamar'} (${when})`,
+    seaf: (h, t, sst) => `Olas ${h} m${t ? ` cada ${t} s` : ''}${sst != null ? ` · mar ${sst}°` : ''} · marea de un modelo marino aproximado, no de tablas de mareas`,
     ph: ['Sin luna esta noche (luna nueva)', 'Luna fina, creciendo', 'Media luna, creciendo', 'Casi llena, creciendo', 'Luna llena', 'Casi llena, menguando', 'Media luna, menguando', 'Luna fina, menguando'], lit: (p) => `${p}% iluminada`, up: (a, b) => `Visible aproximadamente de ${halfClock(a, 'es')} a ${halfClock(b, 'es')}`, unit: 'km/h',
     cmp: ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'] },
 };
@@ -1621,7 +1640,7 @@ function inkShape(g, pts, fill, seed, o = {}) {
 let ledgerKey = '', LM = null;
 function drawLedger() {
   if (!DATA) return;
-  const L = LT[lang], d = DATA.days[state.day], key = [state.day, lang, $('place').value, DATA.stamp, DATA.air ? 1 : 0].join('|');
+  const L = LT[lang], d = DATA.days[state.day], key = [state.day, lang, $('place').value, DATA.stamp, DATA.air ? 1 : 0, DATA.sea ? 1 : 0].join('|');
   if (key !== ledgerKey) { ledgerKey = key; buildLedger(L, d); }
   updLedger(L, d);
 }
@@ -1680,6 +1699,15 @@ function buildLedger(L, d) {
     mk('path', { d: rgh([[gx(15), 79], [gx(15), 90]], seedBase + 38, .5), stroke: PENCIL.ink, 'stroke-width': 1.4, fill: 'none' }, v);
     const w0 = mk('text', { x: gx(0), y: 96, 'text-anchor': 'start', 'font-size': 10 }, v); w0.textContent = L.clean; const w1 = mk('text', { x: gx(30), y: 96, 'text-anchor': 'end', 'font-size': 10 }, v); w1.textContent = L.dusty;
     LM.airMark = mk('path', { d: 'M0 90 L-5 98 L5 98 Z', fill: PENCIL.moss, stroke: PENCIL.ink, 'stroke-width': 1 }, v); LM.gx = gx; }
+  /* the sea: wave scale beside a person, and the day's tide */
+  if (DATA.sea) { const a = sec(root, 'sea', L.sea), v = a.querySelector('svg');
+    mk('rect', { x: 4, y: 90, width: 42, height: 8, fill: '#e8d9b4', opacity: .9 }, v);
+    mk('path', { d: rgh([[4, 90], [46, 90]], seedBase + 41, .5), stroke: PENCIL.ink, 'stroke-width': 1.2, fill: 'none' }, v);
+    const pg = mk('g', { stroke: PENCIL.ink, 'stroke-width': 1.5, fill: 'none', 'stroke-linecap': 'round' }, v);
+    mk('circle', { cx: 22, cy: 72.6, r: 2.6, fill: '#f6d04d' }, pg); mk('path', { d: 'M22 75.4 L22 83 M22 83 L19.5 90 M22 83 L24.5 90 M22 77 L18.6 81 M22 77 L25.4 81' }, pg);
+    const t0 = mk('text', { x: 214, y: 16, 'font-size': 10 }, v); t0.textContent = L.tideT;
+    mk('path', { d: rgh([[214, 82], [322, 82]], seedBase + 42, .6), stroke: PENCIL.ink, 'stroke-width': 1, fill: 'none', opacity: .5 }, v);
+    LM.seaG = mk('g', {}, v); LM.seaK = ''; }
   /* after dark: the moon in its real phase */
   { const a = sec(root, 'night', L.night), v = a.querySelector('svg'), p = moonPhase(d.date), g = mk('g', { transform: 'translate(165 48)' }, v);
     mk('circle', { r: 30, fill: '#2b3558', opacity: .8, transform: 'translate(1.5 1.2)' }, g);
@@ -1716,8 +1744,33 @@ function updLedger(L, d) {
     if (pm != null) { LM.haze[0].setAttribute('opacity', Math.min(.92, pm / 18).toFixed(2)); LM.haze[1].setAttribute('opacity', Math.min(.7, pm / 40).toFixed(2));
       LM.airMark.setAttribute('transform', `translate(${LM.gx(pm).toFixed(1)} 0)`); LM.airMark.setAttribute('fill', pm <= 15 ? PENCIL.moss : PENCIL.warm);
       set('air', L.airs(pm / 15), L.airf(pm.toFixed(1))); } }
+  /* sea */
+  if (DATA.sea && LM.seaG) updSea(L, set, hr);
   /* moon */
   set('night', LM.moon.name, `${L.lit(LM.moon.lp)} · ${L.up(LM.moon.up[0], LM.moon.up[1])}`);
+}
+function updSea(L, set, hr) {
+  const S = DATA.sea, base = state.day * 24, i = base + Math.floor(hr), h = S.wave_height[i], sec = $('sec-sea');
+  sec.style.display = h == null ? 'none' : ''; if (h == null) return;
+  const per = S.wave_period[i], dir = S.wave_direction[i], sst = S.sea_surface_temperature[i], lv = S.sea_level_height_msl;
+  const wi = [.1, .5, 1.25, 2.5, 4, 6].filter((x) => h >= x).length, hi = [.3, .7, 1.2, 1.8, 2.5, 4, 6].filter((x) => h >= x).length;
+  /* tide: rising or falling now, and the next high or low */
+  let tide = '';
+  if (lv && lv[i] != null && lv[i + 1] != null) { const up = lv[i + 1] > lv[i - 1 >= 0 ? i - 1 : i];
+    for (let j = i + 1; j < Math.min(lv.length - 1, i + 14); j++) if (lv[j] != null && lv[j + 1] != null && (lv[j] - lv[j - 1]) * (lv[j + 1] - lv[j]) <= 0 && lv[j] !== lv[j - 1]) { tide = L.tidew(up, fuzz(j % 24, lang)); break; } }
+  const tw = sst == null ? '' : L.seatemp(L.seatw[[10, 14, 17, 20, 23].filter((x) => sst >= x).length], Math.round(sst));
+  set('sea', [L.seas(L.seaw[wi], h, L.seah[hi], per || 0, L.cmp[compassOf(dir || 0)]), tide, tw].filter(Boolean).join('. '), L.seaf(h.toFixed(1), per ? Math.round(per) : 0, sst == null ? null : sst.toFixed(1)));
+  const k = [state.day, Math.floor(hr), Math.round(h * 5), Math.round(per || 0)].join('|'); if (k === LM.seaK) return; LM.seaK = k;
+  const g = LM.seaG; g.textContent = '';
+  const amp = Math.min(30, h * 6), lam = 30 + (per || 6) * 3, yb = 68, pts = [], seed = state.day * 7 + Math.floor(hr);
+  for (let x = 46; x <= 200; x += 4) pts.push([x, yb + (1 - Math.min(1, (x - 46) / 36)) * 16 - Math.min(1, (x - 46) / 36) * amp * (Math.sin((x - 46) / lam * 6.283 + seed) * .8 + Math.sin((x - 46) / lam * 3.1 + 1.7) * .25)]);
+  const poly = pts.concat([[200, 97], [46, 97]]);
+  inkShape(g, poly, PENCIL.water, seed + 50, { w: 1.3, amp: .5 });
+  /* tide curve for the day, with now marked */
+  if (lv) { const day = lv.slice(base, base + 25), ok = day.every((x) => x != null); if (ok) { const mn = Math.min(...day), mx = Math.max(...day), Y = (x) => 76 - (x - mn) / Math.max(.4, mx - mn) * 48, X = (q) => 214 + q / 24 * 108;
+    mk('path', { d: rgh(day.map((x, q) => [X(q), Y(x)]), seed + 61, .5), fill: 'none', stroke: PENCIL.water, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, g);
+    const f = hr % 24, a = Math.floor(f), yv = day[a] + (day[Math.min(24, a + 1)] - day[a]) * (f - a);
+    mk('circle', { cx: X(f), cy: Y(yv), r: 4, fill: PENCIL.sun, stroke: PENCIL.ink, 'stroke-width': 1.2 }, g); } }
 }
 function render(full) {
   if (!DATA) return;
