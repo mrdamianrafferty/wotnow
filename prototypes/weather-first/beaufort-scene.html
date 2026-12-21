@@ -893,7 +893,7 @@ function apply() {
 
   const f = p.force;
   $('force').textContent = `${lang === 'es' ? 'Fuerza' : 'Force'} ${f} · ${NAMES[lang][f]}`;
-  $('land').textContent = LAND[lang][f];
+  if (!window.daySummaryOn) $('land').textContent = LAND[lang][f];
   const pt = COMPASS[lang][Math.round(from / 45) % 8];
   $('sub').textContent = lang === 'en' ? `${Math.round(kmh)} km/h from the ${pt}` : `${Math.round(kmh)} km/h del ${pt}`;
   { const wn = WXNAME[lang][wxKind()]; if (wn) $('sub').textContent += ' · ' + wn; }
@@ -1055,6 +1055,57 @@ function wetSpan(i) {
   for (let h = 0; h < 24; h++) { const r = DATA.hours[i * 24 + h]; if (r.precip >= .1 || r.snow > .05) { if (a < 0) a = h; b = h; } }
   return a < 0 ? null : [a, b + 1];
 }
+/* ---- one line for the whole day, e.g. "Early morning showers, followed by a cloudy day". It describes; it never advises. ---- */
+const CAP = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const SUMW = {
+  en: {
+    part: (h) => h < 9 ? 'early morning' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night',
+    inPart: (w) => w === 'night' ? 'at night' : 'in the ' + w,
+    noun: { drizzle: 'drizzle', showers: 'showers', rain: 'rain', heavy: 'heavy rain', snow: 'snow', storm: 'thunderstorms', fog: 'fog' },
+    adj: { sun: 'sunny', partly: 'partly cloudy', cloud: 'cloudy', mixed: 'mixed' },
+    all: (a) => a === 'mixed' ? 'A mix of sun and cloud' : `A ${a} day`,
+    first: (w, n) => CAP(`${w} ${n}`),
+    then: (a) => a === 'mixed' ? 'followed by sunny spells' : `followed by a ${a} day`, again: 'again',
+    mid: (a, n, w) => `${a === 'mixed' ? 'Sunny spells and cloud' : 'A ' + a + ' day'}, with ${n} ${SUMW.en.inPart(w)}`,
+    most: (n) => `${CAP(n)} most of the day`, other: (a) => a === 'mixed' ? 'otherwise mixed' : `otherwise ${a}`, windy: 'and windy', two: (n, w) => `${n} ${SUMW.en.inPart(w)}`,
+  },
+  es: {
+    part: (h) => h < 9 ? 'a primera hora' : h < 12 ? 'por la mañana' : h < 17 ? 'por la tarde' : h < 21 ? 'al anochecer' : 'por la noche',
+    inPart: (w) => w,
+    noun: { drizzle: 'llovizna', showers: 'chubascos', rain: 'lluvia', heavy: 'lluvia fuerte', snow: 'nieve', storm: 'tormentas', fog: 'niebla' },
+    adj: { sun: 'soleado', partly: 'parcialmente nublado', cloud: 'nublado', mixed: 'variable' },
+    all: (a) => a === 'mixed' ? 'Mezcla de sol y nubes' : `Un día ${a}`,
+    first: (w, n) => CAP(`${n} ${w}`),
+    then: (a, k) => { const g = k === 'showers' ? 'seguidos' : k === 'storm' ? 'seguidas' : 'seguida'; return a === 'mixed' ? `${g} de claros` : `${g} de un día ${a}`; }, again: 'de nuevo',
+    mid: (a, n, w) => `${a === 'mixed' ? 'Sol y nubes' : 'Un día ' + a}, con ${n} ${w}`,
+    most: (n) => `${CAP(n)} casi todo el día`, other: (a) => a === 'mixed' ? 'el resto variable' : `el resto ${a}`, windy: 'y ventoso', two: (n, w) => `${n} ${w}`,
+  },
+};
+function summarise(i) {
+  const L = SUMW[lang], hrs = DATA.hours.slice(i * 24, i * 24 + 24), d = DATA.days[i];
+  const wet = (r) => r.precip >= .1 || r.snow > .05 || r.code >= 95, isFog = (r) => r.code === 45 || r.code === 48;
+  let eps = [];
+  hrs.forEach((r, h) => { if (!wet(r)) return; const l = eps[eps.length - 1]; if (l && h - l.b <= 2) { l.b = h; l.peak = Math.max(l.peak, r.precip); l.snow = l.snow || r.snow > .05; l.storm = l.storm || r.code >= 95; l.tot += r.precip; } else eps.push({ a: h, b: h, peak: r.precip, snow: r.snow > .05, storm: r.code >= 95, tot: r.precip }); });
+  eps = eps.filter((e) => !(e.b === e.a && e.peak < .3 && !e.snow && !e.storm));
+  if (!eps.length) { const f = hrs.map((r, h) => isFog(r) && h >= 4 && h <= 12 ? h : -1).filter((h) => h >= 0); if (f.length >= 3) eps.push({ a: f[0], b: f[f.length - 1], fog: true, peak: 0, tot: 0 }); }
+  eps = eps.sort((x, y) => y.tot - x.tot).slice(0, 2).sort((x, y) => x.a - y.a);
+  const nounKey = (e) => { const len = e.b - e.a + 1; return e.fog ? 'fog' : e.storm ? 'storm' : e.snow ? 'snow' : e.peak < .6 ? 'drizzle' : e.peak >= 4 ? 'heavy' : len <= 6 ? 'showers' : 'rain'; };
+  const noun = (e) => L.noun[nounKey(e)];
+  const dry = hrs.map((r, h) => ({ r, h })).filter(({ r, h }) => h >= 6 && h <= 21 && !wet(r) && !eps.some((e) => e.fog && h >= e.a && h <= e.b));
+  const c = { sun: 0, partly: 0, cloud: 0 }; dry.forEach(({ r }) => { const k = kindOf(r); c[k === 'sun' || k === 'partly' ? k : 'cloud']++; });
+  const n = Math.max(1, dry.length); let a = c.cloud / n >= .6 ? 'cloud' : c.sun / n >= .6 ? 'sun' : (c.sun + c.partly) / n >= .5 ? 'partly' : 'mixed';
+  const adj = L.adj[a];
+  let out;
+  if (!eps.length) out = L.all(adj);
+  else if (eps.length === 1) {
+    const e = eps[0], len = e.b - e.a + 1, n1 = noun(e), w = L.part(e.a);
+    out = len >= 14 ? L.most(n1) : e.a < 12 && e.b < 15 ? `${L.first(w, n1)}, ${L.then(adj, nounKey(e))}` : L.mid(adj, n1, L.part(Math.round((e.a + e.b) / 2)));
+  } else {
+    const [e1, e2] = eps; out = `${L.first(L.part(e1.a), noun(e1))}, ${lang === 'en' ? 'then ' : 'luego '}${L.two(nounKey(e1) === nounKey(e2) ? L.again : noun(e2), L.part(e2.a))}, ${L.other(adj)}`;
+  }
+  if (d.wmax >= 40) out += `, ${L.windy}`;
+  return out;
+}
 const dayAmt = (h, d) => Math.min(smooth((h - (d.rise - .6)) / 1.2), smooth(((d.set + .6) - h) / 1.2));
 
 /* ---- drive the scene ---- */
@@ -1127,6 +1178,7 @@ function label(r) {
   $('tbnums').textContent = `${Math.round(r.temp)}°C · ${Math.round(r.wind)} km/h (${tt('gusts')} ${Math.round(r.gust)}) · ${tt('rain')} ${r.precip.toFixed(1)} mm/h · ${tt('cloud')} ${Math.round(r.cover)}% · ${tt('rise')} ${hm(dd.rise)}, ${tt('set')} ${hm(dd.set)} · ${Math.round(dd.tmin)}–${Math.round(dd.tmax)}°C`;
   { const ws = wetSpan(state.day), k = kindOf(r), hh2 = (v) => String(v % 24).padStart(2, '0') + ':00';
     if (ws && k !== 'rain' && k !== 'snow' && k !== 'storm') $('sub').textContent += ` · ${tt('rain')} ${hh2(ws[0])}–${hh2(ws[1])}`; }
+  $('land').textContent = summarise(state.day); window.daySummaryOn = true;
   $('tbstatus').textContent = DATA.live ? tt('live') : tt('snap');
   $('hint').textContent = tt('hint'); $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
 }
