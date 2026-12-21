@@ -1,6 +1,6 @@
 # Weather-first app: proposal
 
-Status: draft for decision. Prototype: `prototypes/weather-first/beaufort-scene.html` (draft PR #290), live preview at https://weather-first-prototype.vercel.app
+Status: draft for decision. **Decided 2026-12-21: new repo, name to be confirmed.** Prototype: `prototypes/weather-first/beaufort-scene.html` (draft PR #290), live preview at https://weather-first-prototype.vercel.app
 
 ## 1. What it is
 
@@ -68,6 +68,19 @@ The app keeps its own on-device cache (30 minutes, last good forecast shown when
 - Sunrise and sunset come from a separate MET endpoint, or can be computed locally from latitude, longitude and date.
 - Attribution is required (CC BY 4.0). Put it in an About screen and the store notes.
 
+### Supplier layer in the prototype (done)
+
+The prototype already runs both suppliers behind one shape, as the proxy will. Open-Meteo first, MET Norway if it fails; `?src=met` forces MET Norway. The MET normaliser fills the gaps like this:
+
+- Hourly values are interpolated from MET's mixed hourly and six-hourly series; rain is spread over each step.
+- Symbol codes map to the same weather kinds (clear, cloud, fog, rain, sleet, snow, storm).
+- Sunrise and sunset are computed locally and match Open-Meteo to the minute.
+- Gusts and UV are **estimates** (MET's forecast has no gusts; UV is clear-sky UV thinned by cloud).
+- MET has no past hours, so earlier hours today repeat the current hour.
+- Air quality only appears when Open-Meteo answered.
+
+Spot checks against Open-Meteo for the same place showed the same weather pattern with ordinary model differences (a few degrees, wind and cloud differing in places).
+
 ### Other data calls
 
 - Place search uses Open-Meteo geocoding, which the paid plan covers. Search text is the only thing sent, never the saved places list.
@@ -107,7 +120,7 @@ Estimates assume focused work and are for a first TestFlight build, not launch.
 ## 8. Decisions needed from you
 
 1. Name (and permission to check availability).
-2. New repo, as recommended, or a folder in an existing one.
+2. ~~New repo or a folder in an existing one~~: decided, new repo.
 3. Bundle ID pattern.
 4. Monetisation direction.
 5. Whether to run a short round of real-user feedback on the preview link first.
