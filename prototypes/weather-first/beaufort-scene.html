@@ -619,7 +619,9 @@ function params(kmh) {
   const cov = wxCover();
   const dd = Math.max(d, Math.min(.9, WX.rain * .6 + (WX.thunder ? .25 : 0) + cov * .12));      // rain darkens the sky like wind does
   const lg = Math.min(1, WX.snow * .8 + WX.fog * .75) * (1 - WX.rain * .5);                    // snow and fog turn it pale grey instead
-  const sky = [mix(mix([188, 217, 234], [74, 89, 99], dd), [199, 205, 209], lg), mix(mix([234, 241, 236], [138, 151, 156], dd), [228, 231, 232], lg)];
+  /* past about 40% cloud the blue gives way to grey, so the cloud shapes read against an overcast sky, not a blue one */
+  const ov = clamp01((cov - .4) / .4);
+  const sky = [mix(mix(mix([188, 217, 234], [74, 89, 99], dd), mix([176, 184, 190], [78, 90, 98], dd), ov), [199, 205, 209], lg), mix(mix(mix([234, 241, 236], [138, 151, 156], dd), mix([214, 219, 221], [140, 150, 155], dd), ov), [228, 231, 232], lg)];
   const cloud = mix([255, 255, 255], [128, 138, 144], dd);
   const smoke = mix([188, 194, 197], [118, 124, 129], d);
   const wet = WX.rain >= .15;                                          // wet and not too windy: the umbrella goes up
