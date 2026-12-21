@@ -155,9 +155,12 @@
   /* the beach: shown instead of the cottage, trees and washing line at a coast */
   .bch { display: none; }
   svg.beach #flyers .fly:not(.once) { display: none; }
-  #world.flip #waveTag text { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
   #waveTag text { font: 700 10px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #2a2622; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
   .pen { transform-box: fill-box; transform-origin: 0 50%; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
+  .heave { animation: heave calc(var(--wp, 8) * 1s) ease-in-out infinite; }
+  .pitch { transform-box: fill-box; transform-origin: 50% 75%; animation: pitch calc(var(--wp, 8) * 1s) ease-in-out infinite; animation-delay: calc(var(--wp, 8) * -.25s); }
+  @keyframes heave { 0%, 100% { transform: translateY(calc(var(--wa, .4) * 11px)); } 50% { transform: translateY(calc(var(--wa, .4) * -11px)); } }
+  @keyframes pitch { 0%, 100% { transform: rotate(calc(var(--wa, .4) * -13deg - .5deg)); } 50% { transform: rotate(calc(var(--wa, .4) * 13deg + .5deg)); } }
   .wrow-bob { animation: wbob calc(var(--wp, 8) * 1s) ease-in-out infinite; }
   .wdrift { animation: wdrift var(--wdur, 9s) linear infinite; }
   .capf { transform-box: fill-box; transform-origin: 50% 100%; animation: capf 3s ease-in-out infinite; }
@@ -1886,7 +1889,6 @@ function buildBeach() {
   h += `<rect y="${HZ}" width="360" height="190" fill="url(#scl)" style="opacity:var(--rip,0)"/><rect y="${HZ}" width="360" height="120" fill="url(#sheen)" style="opacity:calc(var(--mir,0) * .55)"/>`;
   h += `<path d="${rgh([[-5, HZ], [90, HZ - 1], [180, HZ + .5], [270, HZ - 1], [365, HZ]], 5, .5)}" stroke="${INK}" stroke-width="1.6" fill="none"/>`;
   h += '<g id="seaRows"></g>';
-  h += `<g id="waveTag" transform="translate(8 ${HZ + 8})"><rect width="112" height="18" rx="9" fill="#fffdf7" fill-opacity=".88" stroke="${INK}" stroke-width="1.1"/><text id="waveTxt" x="56" y="12.5" text-anchor="middle"></text></g>`;
   h += `<rect y="${HZ}" width="360" height="270" fill="#fff" style="opacity:calc(var(--whs,0) * .6)"/><rect y="${HZ}" width="360" height="270" fill="#dfe8ea" style="opacity:var(--vis,0)"/>`;
   /* sailing boats: they really sail (see boatTick): downwind boats face right, the one beating upwind faces left and tacks */
   const sail = (id, hull) => `<g id="${id}"><g class="wrow-bob" style="animation-delay:${n1(-(id.charCodeAt(2) % 5) * .8)}s"><g class="rock"><g class="heel"><g id="${id}f">
@@ -1907,7 +1909,7 @@ function buildBeach() {
     <path d="M90 247 q4 -2.5 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" stroke="#f4fafa" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
   /* boats, where the house was: they rock with the swell, the sailing boats heel downwind, pennants stream; the sailing boats go home in a gale */
   h += `<use href="#boatA" transform="matrix(1 0 0 -1 0 ${2 * 318})" style="opacity:calc(var(--mir,0) * .3)"/>`;
-  h += `<g style="opacity:var(--boatF,1);transition:opacity .8s"><g id="boatA" transform="translate(198 318)"><g class="wrow-bob" style="animation-delay:-1.2s"><g class="rock">
+  h += `<g style="opacity:var(--boatF,1);transition:opacity .8s"><g id="boatA" transform="translate(198 318)"><g class="heave"><g class="pitch">
       <path d="${rgh([[-27, -5], [27, -5], [20, 6], [-20, 6]], 31, .5, true)}" fill="#c4492f" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
       <path d="M-24 -1 L24 -1" stroke="#f6d04d" stroke-width="1.4"/>
       <path d="${rgh([[-4, -5], [-4, -17], [12, -17], [12, -5]], 32, .4, true)}" fill="#f4f1e4" stroke="${INK}" stroke-width="1.4"/>
@@ -1957,7 +1959,7 @@ function seaScene() {
   const svg = $('scene'), btn = $('groundBtn'); if (!DATA) return;
   const coastal = !!DATA.sea, want = coastal && store.get('wf.ground') !== 'cottage';
   btn.style.display = coastal ? '' : 'none'; btn.textContent = want ? pl('🏡 Cottage', '🏡 Casa') : pl('🌊 Beach', '🌊 Playa');
-  svg.classList.toggle('beach', want); if (!want) return;
+  svg.classList.toggle('beach', want); if ($('waveTag')) $('waveTag').style.display = want ? '' : 'none'; if (!want) return;
   buildBeach();
   const i = state.day * 24 + Math.floor(state.hour), S = DATA.sea, set = (k, v) => svg.style.setProperty(k, typeof v === 'number' ? v.toFixed(2) : v);
   const kmh = +$('kmh').value || 0, F = beaufortF(kmh), dataKmh = at(state.day, state.hour).wind, manual = Math.abs(kmh - dataKmh) > 2;
@@ -1969,6 +1971,7 @@ function seaScene() {
   set('--fs', tab(F, SEA_T.fs)); set('--fsl', 1 + Math.min(1, Math.max(0, (F - 7) / 3)) * 1.4); set('--spr', tab(F, SEA_T.spr)); set('--whs', tab(F, SEA_T.whs));
   set('--vis', tab(F, SEA_T.vis)); set('--rip', tab(F, SEA_T.rip)); set('--mir', tab(F, SEA_T.mir)); set('--boatS', tab(F, SEA_T.boatS)); set('--boatF', tab(F, SEA_T.boatF));
   BOAT.kmh = kmh; BOAT.sx = Math.sin((+$('dir').value + 180) * Math.PI / 180); if (!boatRun) { boatRun = true; boatLast = performance.now(); requestAnimationFrame(boatTick); }
+  if (!$('waveTag')) { const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'); g.id = 'waveTag'; g.setAttribute('transform', 'translate(8 208)'); g.style.pointerEvents = 'none'; g.innerHTML = '<rect width="112" height="18" rx="9" fill="#fffdf7" fill-opacity=".88" stroke="#2a2622" stroke-width="1.1"/><text id="waveTxt" x="56" y="12.5" text-anchor="middle"></text>'; svg.appendChild(g); }
   { const t = $('waveTxt'); if (t) t.textContent = pl(`Waves ${h.toFixed(1)} m · ${Math.round(per)} s`, `Olas ${h.toFixed(1).replace('.', ',')} m · ${Math.round(per)} s`); }
   const key = Math.round(F) + '|' + Math.round(per); if (key !== seaKey) { seaKey = key; buildSeaRows(Math.round(F), per); }
 }
