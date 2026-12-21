@@ -39,7 +39,7 @@
   body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Iowan Old Style", serif; }
   main { max-width: 460px; margin: 0 auto; padding: 18px 16px 40px; }
   h1 { font-size: 15px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:600 }
-  .card { background:#fff; border:1px solid #e4ded3; border-radius:18px; overflow:hidden; }
+  .card { position:relative; background:#fff; border:1px solid #e4ded3; border-radius:18px; overflow:hidden; }
   svg#scene { display:block; width:100%; height:auto; }
   .readout { padding: 14px 18px 4px; }
   .force { font-size: 30px; line-height:1.1; margin:0; }
@@ -55,13 +55,20 @@
   .tbtop { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
   .tbstatus { font-size:12px; color:var(--muted); }
   .tbmain { display:flex; gap:12px; align-items:center; }
-  #dial { width:176px; height:176px; flex:none; touch-action:none; cursor:grab; }
-  #dial:active { cursor:grabbing; }
-  .tbday { font-size:19px; margin:0 0 2px; }
-  .tbclock { font-family:"Bradley Hand","Segoe Print","Chalkboard SE",cursive; font-size:38px; line-height:1.1; margin:0 0 8px; }
+  #ribbon { width:100%; height:auto; display:block; touch-action:none; cursor:grab; margin:2px 0 4px; }
+  #ribbon:active { cursor:grabbing; }
+  .tbline { display:flex; justify-content:space-between; align-items:baseline; margin:4px 2px 0; }
+  .tbday { font-size:18px; margin:0; }
+  .tbclock { font-family:"Bradley Hand","Segoe Print","Chalkboard SE",cursive; font-size:22px; margin:0; color:var(--muted); }
+  .parts { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:2px 0 8px; }
+  .parts button { border-radius:999px; padding:6px 0; font-size:13px; }
+  .parts button.on { background:#eaf3ec; border-color:var(--green); }
+  .hint { position:absolute; top:12px; left:50%; transform:translateX(-50%); background:rgba(42,38,34,.78); color:#fff; font-size:13px; padding:6px 12px; border-radius:999px; pointer-events:none; transition:opacity .6s; white-space:nowrap; }
+  .hint.gone { opacity:0; }
+  #scene { touch-action:pan-y; cursor:ew-resize; }
   .tbnums { display:none; font-size:12px; color:var(--muted); margin:8px 0 0; }
   .tbnums.open { display:block; }
-  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:10px 0 6px; }
+  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:4px 0 6px; }
   .week button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0 4px; border-radius:12px; }
   .week button.on { background:#eaf3ec; border-color:var(--green); }
   .wd { font-size:11px; color:var(--muted); } .wd.we { color:#b44a34; font-weight:600; }
@@ -431,6 +438,7 @@
         <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="440" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
       </g>
     </svg>
+    <div class="hint" id="hint">Drag the scene to play the day</div>
 
     <div class="readout">
       <p class="force" id="force">Force 0 · Calm</p>
@@ -440,23 +448,19 @@
 
     <div class="timebar">
       <div class="tbtop"><select id="place" title="Where"></select><span id="tbstatus" class="tbstatus"></span></div>
-      <div class="tbmain">
-        <svg id="dial" viewBox="-64 -64 128 128" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="0" aria-valuemax="24">
-          <g id="dbase"></g>
-          <line id="dhand" x1="0" y1="0" x2="0" y2="-39" stroke="#2a2622" stroke-width="2.4" stroke-linecap="round"/>
-          <circle r="3.2" fill="#2a2622"/>
-          <g id="dknob"><circle r="7.6" fill="#fff" stroke="#2a2622" stroke-width="2"/>
-            <g id="dsun"><circle r="4.8" fill="#f7d774" stroke="#2a2622" stroke-width="1.2"/></g>
-            <g id="dmoon" style="opacity:0"><path d="M-1.5 -5 a5 5 0 1 0 6.5 6.5 a4 4 0 1 1 -6.5 -6.5z" fill="#f4f1e4" stroke="#2a2622" stroke-width="1.2" stroke-linejoin="round"/></g></g>
-        </svg>
-        <div class="tbside">
-          <p class="tbday" id="tbtime"></p>
-          <p class="tbclock" id="tbclock"></p>
-          <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button></div>
-        </div>
-      </div>
-      <p class="tbnums" id="tbnums"></p>
       <div class="week" id="week"></div>
+      <div class="tbline"><p class="tbday" id="tbtime"></p><p class="tbclock" id="tbclock"></p></div>
+      <svg id="ribbon" viewBox="0 0 336 66" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="0" aria-valuemax="24">
+        <defs><clipPath id="rclip"><rect x="0" y="22" width="336" height="20" rx="10"/></clipPath><clipPath id="rclip2"><rect x="0" y="45" width="336" height="6" rx="3"/></clipPath></defs>
+        <g id="rbase"></g>
+        <g id="rbub"><rect x="-23" y="1" width="46" height="17" rx="8.5" fill="#2a2622"/><text id="rbubt" y="13" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Georgia,serif">12:00</text></g>
+        <g id="rthumb"><circle cy="32" r="12" fill="#fff" stroke="#2a2622" stroke-width="2"/>
+          <g id="dsun"><circle cy="32" r="6.5" fill="#f7d774" stroke="#2a2622" stroke-width="1.4"/></g>
+          <g id="dmoon" style="opacity:0"><path d="M-2 26 a7 7 0 1 0 9 9 a5.5 5.5 0 1 1 -9 -9z" fill="#f4f1e4" stroke="#2a2622" stroke-width="1.3" stroke-linejoin="round"/></g></g>
+      </svg>
+      <div class="parts" id="parts"></div>
+      <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button></div>
+      <p class="tbnums" id="tbnums"></p>
     </div>
 
     <div class="controls">
@@ -954,8 +958,8 @@ const PLACES = {
   seville: ['Sevilla', 37.3891, -5.9845], barcelona: ['Barcelona', 41.3874, 2.1686],
 };
 const TT = {
-  en: { today: 'Today', tomorrow: 'Tomorrow', now: 'Now', play: '▶ Play the day', stop: '■ Stop', nums: 'numbers', live: 'live forecast', snap: 'saved snapshot', rise: 'sunrise', set: 'sunset', rain: 'rain', cloud: 'cloud', gusts: 'gusts', loading: 'loading…' },
-  es: { today: 'Hoy', tomorrow: 'Mañana', now: 'Ahora', play: '▶ Reproducir el día', stop: '■ Parar', nums: 'números', live: 'pronóstico en vivo', snap: 'copia guardada', rise: 'amanecer', set: 'atardecer', rain: 'lluvia', cloud: 'nubes', gusts: 'rachas', loading: 'cargando…' },
+  en: { today: 'Today', tomorrow: 'Tomorrow', now: 'Now', play: '▶ Play the day', stop: '■ Stop', nums: 'numbers', live: 'live forecast', snap: 'saved snapshot', rise: 'sunrise', set: 'sunset', rain: 'rain', cloud: 'cloud', gusts: 'gusts', loading: 'loading…', hint: 'Drag the scene to play the day', parts: ['Morning', 'Midday', 'Evening', 'Night'] },
+  es: { today: 'Hoy', tomorrow: 'Mañana', now: 'Ahora', play: '▶ Reproducir el día', stop: '■ Parar', nums: 'números', live: 'pronóstico en vivo', snap: 'copia guardada', rise: 'amanecer', set: 'atardecer', rain: 'lluvia', cloud: 'nubes', gusts: 'rachas', loading: 'cargando…', hint: 'Arrastra la escena para recorrer el día', parts: ['Mañana', 'Mediodía', 'Tarde', 'Noche'] },
 };
 const tt = (k) => TT[lang][k];
 const clampN = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -982,7 +986,7 @@ async function load(id) {
   } catch (e) { j = SNAP[id] || SNAP.london; }
   DATA = parse(j, live);
   state = { day: DATA.nowDay, hour: DATA.nowHour };
-  buildWeek(); render(true);
+  buildWeek(); buildParts(); render(true);
 }
 
 /* ---- reading one moment (hours are interpolated so dragging is smooth) ---- */
@@ -1028,35 +1032,38 @@ function pushToScene(day, hour) {
   return r;
 }
 
-/* ---- the dial ---- */
-const NS = 'http://www.w3.org/2000/svg', R_OUT = 44, R_IN = 34;
-const P = (h, r) => { const t = (h - 12) / 24 * 2 * Math.PI; return [r * Math.sin(t), -r * Math.cos(t)]; };
-const f1 = (n) => n.toFixed(2);
+/* ---- the day ribbon ---- */
+const NS = 'http://www.w3.org/2000/svg', W = 336, X = (h) => h / 24 * W;
 const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-const RING = { sun: '#ffe9a8', partly: '#ece6cf', cloud: '#b9bec6', rain: '#6aa6c9', snow: '#ffffff', fog: '#cfd8d3', storm: '#8a6fb0' };
-const dial = $('dial'), dBase = $('dbase'), dHand = $('dhand'), dKnob = $('dknob');
+const RING = { sun: '#ffe9a8', partly: '#ece6cf', cloud: '#b9bec6', rain: '#6aa6c9', snow: '#ffffff', fog: '#cfd8d3', storm: '#8a6fb0', wind: '#cfd8d3' };
+const lerpC = (a, b, t) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.substr(1 + i, 2), 16) * (1 - t) + parseInt(b.substr(1 + i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const ribbon = $('ribbon'), rBase = $('rbase'), PARTH = [8, 13, 19, 23];
 function drawDay() {
-  dBase.innerHTML = '';
-  const d = DATA.days[state.day], big = (d.set - d.rise) > 12 ? 1 : 0;
-  mk('circle', { r: R_OUT, fill: '#243055' }, dBase);
-  const [x1, y1] = P(d.rise, R_OUT), [x2, y2] = P(d.set, R_OUT);
-  mk('path', { d: `M0 0 L${f1(x1)} ${f1(y1)} A${R_OUT} ${R_OUT} 0 ${big} 1 ${f1(x2)} ${f1(y2)} Z`, fill: '#bfe0f0' }, dBase);
+  rBase.innerHTML = '';
+  const d = DATA.days[state.day], g1 = mk('g', { 'clip-path': 'url(#rclip)' }, rBase), g2 = mk('g', { 'clip-path': 'url(#rclip2)' }, rBase);
   for (let h = 0; h < 24; h++) {
-    const r = DATA.hours[state.day * 24 + h], [a, b] = P(h, R_OUT - 1), [c, e] = P(h + 1, R_OUT - 1), [g, i] = P(h + 1, R_IN), [j, k] = P(h, R_IN);
-    mk('path', { d: `M${f1(a)} ${f1(b)} A${R_OUT - 1} ${R_OUT - 1} 0 0 1 ${f1(c)} ${f1(e)} L${f1(g)} ${f1(i)} A${R_IN} ${R_IN} 0 0 0 ${f1(j)} ${f1(k)}Z`, fill: RING[kindOf(r)], stroke: '#2a2622', 'stroke-width': .35 }, dBase);
-    const [wx1, wy1] = P(h + .5, R_OUT + 1.5), [wx2, wy2] = P(h + .5, R_OUT + 1.5 + clampN(r.wind / 60, .05, 1) * 9);
-    mk('path', { d: `M${f1(wx1)} ${f1(wy1)} L${f1(wx2)} ${f1(wy2)}`, stroke: r.wind >= 39 ? '#b44a34' : '#7a7268', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, dBase);
+    mk('rect', { x: X(h) - .3, y: 22, width: X(1) + .6, height: 20, fill: lerpC('#243055', '#bfe0f0', dayAmt(h + .5, d)) }, g1);
+    mk('rect', { x: X(h) - .3, y: 45, width: X(1) + .6, height: 6, fill: RING[kindOf(DATA.hours[state.day * 24 + h])] }, g2);
   }
-  mk('circle', { r: R_OUT, fill: 'none', stroke: '#2a2622', 'stroke-width': 2 }, dBase);
-  mk('circle', { r: R_IN, fill: 'none', stroke: '#2a2622', 'stroke-width': 1 }, dBase);
-  [[12, '12'], [18, '18'], [0, '00'], [6, '06']].forEach(([h, s]) => { const [x, y] = P(h, 25); const t = mk('text', { x: f1(x), y: f1(y + 2.4), 'text-anchor': 'middle', 'font-size': 6.5, fill: (h > 5 && h < 19) ? '#2a2622' : '#e8ecf8', 'font-family': 'Georgia,serif' }, dBase); t.textContent = s; });
+  mk('rect', { x: .5, y: 22.5, width: W - 1, height: 19, rx: 9.5, fill: 'none', stroke: '#2a2622', 'stroke-width': 1.5 }, rBase);
+  mk('rect', { x: .5, y: 45.5, width: W - 1, height: 5, rx: 2.5, fill: 'none', stroke: '#2a2622', 'stroke-width': .8 }, rBase);
+  [[0, '12A'], [6, '6'], [12, '12P'], [18, '6'], [24, '12A']].forEach(([h, t]) => { const x = Math.min(W - 8, Math.max(8, X(h))); mk('text', { x, y: 62, 'text-anchor': 'middle', 'font-size': 9, fill: '#8a8174', 'font-family': 'Georgia,serif' }, rBase).textContent = t; });
 }
 function drawHand() {
-  const d = DATA.days[state.day], h = state.hour, a = dayAmt(h, d), [x, y] = P(h, 39);
-  dHand.setAttribute('x2', f1(x)); dHand.setAttribute('y2', f1(y));
-  dKnob.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
+  const d = DATA.days[state.day], h = state.hour, a = dayAmt(h, d), x = Math.min(W - 13, Math.max(13, X(h)));
+  $('rthumb').setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+  $('rbub').setAttribute('transform', `translate(${Math.min(W - 23, Math.max(23, x)).toFixed(1)} 0)`);
+  const q = Math.round(h * 4) / 4;
+  $('rbubt').textContent = String(Math.floor(q) % 24).padStart(2, '0') + ':' + String(Math.round((q % 1) * 60)).padStart(2, '0');
   $('dsun').style.opacity = a > .5 ? 1 : 0; $('dmoon').style.opacity = a > .5 ? 0 : 1;
+  const part = a < .5 ? 3 : h < 11.5 ? 0 : h < d.set - 2.5 ? 1 : 2;
+  document.querySelectorAll('#parts button').forEach((b, i) => b.classList.toggle('on', i === part));
 }
+function buildParts() {
+  const el = $('parts'); el.innerHTML = '';
+  tt('parts').forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { stopPlay(); hideHint(); state.hour = PARTH[i]; render(false); }; el.appendChild(b); });
+}
+function hideHint() { $('hint').classList.add('gone'); }
 function label(r) {
   const d = new Date(DATA.days[state.day].date + 'T12:00'), wd = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(d);
   const rel = state.day === DATA.nowDay ? tt('today') : state.day === DATA.nowDay + 1 ? tt('tomorrow') : '';
@@ -1065,7 +1072,7 @@ function label(r) {
   const dd = DATA.days[state.day], hm = (v) => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
   $('tbnums').textContent = `${Math.round(r.temp)}°C · ${Math.round(r.wind)} km/h (${tt('gusts')} ${Math.round(r.gust)}) · ${tt('rain')} ${r.precip.toFixed(1)} mm/h · ${tt('cloud')} ${Math.round(r.cover)}% · ${tt('rise')} ${hm(dd.rise)}, ${tt('set')} ${hm(dd.set)} · ${Math.round(dd.tmin)}–${Math.round(dd.tmax)}°C`;
   $('tbstatus').textContent = DATA.live ? tt('live') : tt('snap');
-  $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
+  $('hint').textContent = tt('hint'); $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
 }
 function render(full) {
   if (!DATA) return;
@@ -1099,37 +1106,35 @@ function buildWeek() {
   });
 }
 
-/* ---- dragging the hand ---- */
-let dragging = false, lastHour = 0;
-function fromPointer(ev, first) {
-  const rc = dial.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
-  const th = Math.atan2(ev.clientX - cx, -(ev.clientY - cy)); // clockwise from the top
-  let h = ((12 + th / (2 * Math.PI) * 24) % 24 + 24) % 24;
-  if (!first) {
-    if (lastHour > 18 && h < 6 && state.day < DATA.days.length - 1) { state.day++; drawDayNext = true; }
-    else if (lastHour < 6 && h > 18 && state.day > 0) { state.day--; drawDayNext = true; }
-    else if ((lastHour > 18 && h < 6) || (lastHour < 6 && h > 18)) h = lastHour; // no day beyond the forecast: stay at the edge
-  }
-  lastHour = h; state.hour = h;
+/* ---- dragging: the ribbon sets the hour; dragging the scene pages through time (left = later) ---- */
+let dragMode = null, startX = 0, startAbs = 0;
+const HOURS_PER_WIDTH = 12;
+function setAbs(t) {
+  t = Math.min(DATA.days.length * 24 - .01, Math.max(0, t));
+  const day = Math.floor(t / 24), full = day !== state.day;
+  state.day = day; state.hour = t - day * 24;
+  rafRender(full);
 }
-let drawDayNext = false;
-dial.addEventListener('pointerdown', (e) => { if (!DATA) return; stopPlay(); dragging = true; dial.setPointerCapture(e.pointerId); fromPointer(e, true); rafRender(true); e.preventDefault(); });
-dial.addEventListener('pointermove', (e) => { if (!dragging) return; fromPointer(e, false); const full = drawDayNext; drawDayNext = false; rafRender(full); });
-dial.addEventListener('pointerup', () => { dragging = false; });
-dial.addEventListener('pointercancel', () => { dragging = false; });
-dial.addEventListener('keydown', (e) => {
+function down(mode) { return (e) => {
+  if (!DATA) return; stopPlay(); hideHint(); dragMode = mode; startX = e.clientX; startAbs = state.day * 24 + state.hour;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  if (mode === 'ribbon') { const rc = ribbon.getBoundingClientRect(); setAbs(state.day * 24 + Math.min(23.99, Math.max(0, (e.clientX - rc.left) / rc.width * 24))); e.preventDefault(); }
+}; }
+ribbon.addEventListener('pointerdown', down('ribbon'));
+svg.addEventListener('pointerdown', down('scene'));
+ribbon.addEventListener('pointermove', (e) => { if (dragMode !== 'ribbon') return; const rc = ribbon.getBoundingClientRect(); setAbs(state.day * 24 + Math.min(23.99, Math.max(0, (e.clientX - rc.left) / rc.width * 24))); });
+svg.addEventListener('pointermove', (e) => { if (dragMode !== 'scene') return; const rc = svg.getBoundingClientRect(); setAbs(startAbs - (e.clientX - startX) / rc.width * HOURS_PER_WIDTH); });
+for (const el of [ribbon, svg]) for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { dragMode = null; });
+ribbon.addEventListener('keydown', (e) => {
   const s = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!s) return;
-  stopPlay(); state.hour += s; let full = false;
-  if (state.hour >= 24) { if (state.day < DATA.days.length - 1) { state.day++; state.hour -= 24; full = true; } else state.hour = 23.99; }
-  if (state.hour < 0) { if (state.day > 0) { state.day--; state.hour += 24; full = true; } else state.hour = 0; }
-  render(full); e.preventDefault();
+  stopPlay(); hideHint(); const before = state.day; setAbs(state.day * 24 + state.hour + s); e.preventDefault();
 });
 
 /* ---- buttons ---- */
 function stopPlay() { if (playing) { cancelAnimationFrame(playing); playing = 0; $('tbplay').textContent = tt('play'); } }
 $('tbplay').onclick = () => {
   if (playing) { stopPlay(); return; }
-  if (!DATA) return;
+  if (!DATA) return; hideHint();
   const t0 = performance.now(), h0 = state.hour >= 23 ? 0 : state.hour, dur = 14000 * (24 - h0) / 24;
   $('tbplay').textContent = tt('stop');
   const step = (t) => {
@@ -1141,7 +1146,7 @@ $('tbplay').onclick = () => {
 $('tbnow').onclick = () => { stopPlay(); state.day = DATA.nowDay; state.hour = DATA.nowHour; render(true); };
 $('tbnumsb').onclick = () => $('tbnums').classList.toggle('open');
 $('place').onchange = (e) => { stopPlay(); place = e.target.value; load(place); };
-$('lang').addEventListener('change', () => { if (DATA) { buildWeek(); render(false); } });
+$('lang').addEventListener('change', () => { if (DATA) { buildWeek(); buildParts(); render(false); } });
 Object.entries(PLACES).forEach(([id, p]) => { const o = document.createElement('option'); o.value = id; o.textContent = p[0]; $('place').appendChild(o); });
 load(place);
 })();
