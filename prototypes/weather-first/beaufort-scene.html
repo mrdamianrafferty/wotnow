@@ -1358,9 +1358,9 @@ function moonPhase(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); 
    Drawn for a moon of radius 16; scale it for other sizes. */
 function moonFaceMarkup(p) {
   const k = Math.cos(2 * Math.PI * p), f = (1 - k) / 2, wid = 16 * (1 - k), xc = (p > .5 ? -1 : 1) * 16 * (1 + k) / 2;
+  if (f <= .5) return '';   // a face only once more than half the moon is lit
   const s = Math.max(.45, Math.min(1, wid / 26)), I = '#2a2622';
-  const eyes = f < .3 ? `<path d="M-6 -2 h3 M3 -2 h3" stroke="${I}" stroke-width="1.2" stroke-linecap="round"/>`
-    : `<circle cx="-4.4" cy="-2.6" r="1.2" fill="${I}"/><circle cx="4.4" cy="-2.6" r="1.2" fill="${I}"/>`;
+  const eyes = `<circle cx="-4.4" cy="-2.6" r="1.2" fill="${I}"/><circle cx="4.4" cy="-2.6" r="1.2" fill="${I}"/>`;
   return `<g transform="translate(${xc.toFixed(1)} 2) scale(${s.toFixed(2)})">${eyes}<path d="M-2.6 3.4 Q0 5.2 2.6 3.4" stroke="${I}" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>`;
 }
 function moonD(p, r) {
