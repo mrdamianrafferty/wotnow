@@ -64,6 +64,15 @@
   .parts button { border-radius:999px; padding:6px 0; font-size:13px; }
   .parts button.on { background:#eaf3ec; border-color:var(--green); }
   .stage { position:relative; }
+  .ledger { padding: 4px 18px 6px; border-top: 1px solid #eee8dc; }
+  .sec { padding: 14px 0 12px; border-bottom: 1px solid #f0ebe0; }
+  .sec:last-child { border-bottom: 0; }
+  .sec h3 { margin:0; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .sec .ssent { font-family:"Bradley Hand","Segoe Print","Chalkboard SE",cursive; font-size:21px; line-height:1.25; margin:3px 0 6px; }
+  .sec svg { display:block; width:100%; height:auto; }
+  .sec .sfacts { margin:4px 0 0; font-size:12.5px; color:var(--muted); }
+  .sec svg text { font-family: Georgia, serif; fill:#4a443d; }
+  .sec svg .hand { font-family:"Bradley Hand","Segoe Print","Chalkboard SE",cursive; }
   .scrub { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(255,253,247,.94); border:1px solid rgba(42,38,34,.25); border-radius:16px; padding:4px 10px 0; }
   .scrub { cursor:ew-resize; touch-action:pan-y; }
   .scrub .tbline { margin:0 2px; } .scrub .tbday { font-size:14px; }
@@ -502,6 +511,8 @@
       <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button></div>
       <p class="tbnums" id="tbnums"></p>
     </div>
+
+    <section class="ledger" id="ledger" aria-label="The details"></section>
 
     <div class="controls">
       <div>
@@ -1033,7 +1044,7 @@ let DATA = null, state = { day: 0, hour: 12 }, place = 'london', playing = 0;
 const hhmm = (s) => { const t = s.split('T')[1].split(':'); return Number(t[0]) + Number(t[1]) / 60; };
 function parse(j, live) {
   const H = j.hourly, D = j.daily, hours = [];
-  for (let i = 0; i < H.time.length; i++) hours.push({ temp: H.temperature_2m[i], cover: H.cloud_cover[i], precip: H.precipitation[i], snow: H.snowfall[i], code: H.weather_code[i], wind: H.wind_speed_10m[i], dir: H.wind_direction_10m[i], gust: H.wind_gusts_10m[i] });
+  for (let i = 0; i < H.time.length; i++) hours.push({ temp: H.temperature_2m[i], cover: H.cloud_cover[i], precip: H.precipitation[i], snow: H.snowfall[i], code: H.weather_code[i], wind: H.wind_speed_10m[i], dir: H.wind_direction_10m[i], gust: H.wind_gusts_10m[i], uv: H.uv_index ? H.uv_index[i] : null });
   const days = D.time.map((d, i) => ({ date: d, rise: hhmm(D.sunrise[i]), set: hhmm(D.sunset[i]), tmax: D.temperature_2m_max[i], tmin: D.temperature_2m_min[i], wmax: D.wind_speed_10m_max[i], psum: D.precipitation_sum[i] }));
   const cur = j.current ? j.current.time : H.time[0];
   const nowDay = Math.max(0, D.time.indexOf(cur.slice(0, 10)));
@@ -1044,12 +1055,14 @@ async function load(id) {
   $('tbstatus').textContent = tt('loading');
   let j = null, live = false;
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,cloud_cover,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,precipitation_sum&current=temperature_2m&forecast_days=7&timezone=auto&wind_speed_unit=kmh`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,uv_index,cloud_cover,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,precipitation_sum&current=temperature_2m&forecast_days=7&timezone=auto&wind_speed_unit=kmh`;
     const r = await fetch(url); if (!r.ok) throw new Error(r.status); j = await r.json(); live = true;
   } catch (e) { j = SNAP[id] || SNAP.london; }
   DATA = parse(j, live);
   state = { day: DATA.nowDay, hour: DATA.nowHour };
   buildWeek(); buildParts(); render(true);
+  if (live) fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5&forecast_days=5&timezone=auto`)
+    .then((r) => r.ok ? r.json() : null).then((a) => { if (a && a.hourly && DATA && DATA.stamp) { DATA.air = a.hourly.pm2_5; render(false); } }).catch(() => {});
 }
 
 /* ---- reading one moment (hours are interpolated so dragging is smooth) ---- */
@@ -1233,12 +1246,136 @@ function label(r) {
   $('tbstatus').textContent = DATA.live ? tt('live') : tt('snap');
   $('hint').textContent = tt('hint'); $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
 }
+
+/* ---- the details, drawn: one sentence, one pencil drawing and the exact numbers per section; all follow the scrubber ---- */
+const LT = {
+  en: { temperature: 'Temperature', wind: 'Wind', rain: 'Rain', sky: 'Sky and light', air: 'Air', night: 'After dark', low: 'low', high: 'high', now: 'now',
+    tw: ['Freezing', 'Cold', 'Chilly', 'Mild', 'Warm', 'Hot'], tsent: (w, t, lo, hi) => `${w}, ${t}° now; the day runs from ${lo}° to ${hi}°`,
+    bf: ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane'],
+    wsent: (n, c, g) => `${n} from the ${c}${g ? `, gusting to ${g} km/h` : ''}`, dry: 'Dry all day', wet: (a, b, mm) => `Rain between ${a} and ${b}, about ${mm} mm in all`,
+    daylight: (r, st, len) => `Sunrise ${r}, sunset ${st}: ${len} of daylight`, uvs: (v, h) => `. UV peaks at ${v} around ${h}`,
+    airs: (v, ok) => `Fine particles ${v} µg/m³, ${ok ? 'under' : 'over'} the WHO daily limit of 15`,
+    ph: ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'], lit: (p) => `${p}% lit`, up: (a, b) => `Roughly up from ${a} to ${b}`, unit: 'km/h', cmp: ['N','NE','E','SE','S','SW','W','NW'] },
+  es: { temperature: 'Temperatura', wind: 'Viento', rain: 'Lluvia', sky: 'Cielo y luz', air: 'Aire', night: 'Después del anochecer', low: 'mín.', high: 'máx.', now: 'ahora',
+    tw: ['Helador', 'Frío', 'Fresco', 'Templado', 'Cálido', 'Caluroso'], tsent: (w, t, lo, hi) => `${w}, ${t}° ahora; el día va de ${lo}° a ${hi}°`,
+    bf: ['Calma', 'Ventolina', 'Brisa muy débil', 'Brisa débil', 'Brisa moderada', 'Brisa fresca', 'Brisa fuerte', 'Viento fuerte', 'Temporal', 'Temporal fuerte', 'Tempestad', 'Tempestad violenta', 'Huracán'],
+    wsent: (n, c, g) => `${n} del ${c}${g ? `, con rachas de ${g} km/h` : ''}`, dry: 'Seco todo el día', wet: (a, b, mm) => `Lluvia entre las ${a} y las ${b}, unos ${mm} mm en total`,
+    daylight: (r, st, len) => `Amanece a las ${r}, atardece a las ${st}: ${len} de luz`, uvs: (v, h) => `. El UV llega a ${v} hacia las ${h}`,
+    airs: (v, ok) => `Partículas finas ${v} µg/m³, ${ok ? 'por debajo' : 'por encima'} del límite diario de la OMS (15)`,
+    ph: ['Luna nueva', 'Luna creciente', 'Cuarto creciente', 'Gibosa creciente', 'Luna llena', 'Gibosa menguante', 'Cuarto menguante', 'Luna menguante'], lit: (p) => `${p}% iluminada`, up: (a, b) => `Aproximadamente visible de ${a} a ${b}`, unit: 'km/h', cmp: ['N','NE','E','SE','S','SO','O','NO'] },
+};
+const PENCIL = { ink: '#2b2824', warm: '#b4501a', cold: '#2b689c', water: '#7da3bb', moss: '#3d6b4f', sun: '#f1c84b', wash: '#efe8dc' };
+function rgh(pts, seed, amp = 1.1, closed = false) {
+  let s = seed | 0; const r = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const P = closed ? [...pts, pts[0]] : pts, out = [];
+  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9)); for (let j = 0; j < n; j++) { const t = j / n; out.push([a[0] + (b[0] - a[0]) * t + (r() - .5) * amp, a[1] + (b[1] - a[1]) * t + (r() - .5) * amp]); } }
+  const l = P[P.length - 1]; out.push([l[0] + (r() - .5) * amp, l[1] + (r() - .5) * amp]);
+  return 'M' + out.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + (closed ? ' Z' : '');
+}
+const hh2 = (v) => String(Math.floor(v) % 24).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
+const compassOf = (deg) => Math.round(((deg % 360) + 360) % 360 / 45) % 8;
+const bfOf = (k) => [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118].filter((t) => k >= t).length;
+function inkShape(g, pts, fill, seed, o = {}) {
+  if (fill) { const f = mk('path', { d: rgh(pts, seed + 1, 1.3, true), fill, stroke: 'none', transform: 'translate(1.6 1.2)' }, g); }
+  mk('path', { d: rgh(pts, seed, o.amp ?? .9, o.closed !== false), fill: 'none', stroke: o.stroke || PENCIL.ink, 'stroke-width': o.w || 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+}
+let ledgerKey = '', LM = null;
+function drawLedger() {
+  if (!DATA) return;
+  const L = LT[lang], d = DATA.days[state.day], key = [state.day, lang, $('place').value, DATA.stamp, DATA.air ? 1 : 0].join('|');
+  if (key !== ledgerKey) { ledgerKey = key; buildLedger(L, d); }
+  updLedger(L, d);
+}
+function sec(root, id, title) {
+  const a = document.createElement('article'); a.className = 'sec'; a.id = 'sec-' + id;
+  a.innerHTML = `<h3>${title}</h3><p class="ssent"></p><svg viewBox="0 0 330 96" role="img" aria-hidden="true"></svg><p class="sfacts"></p>`; root.appendChild(a); return a;
+}
+function buildLedger(L, d) {
+  const root = $('ledger'); root.textContent = ''; LM = {};
+  const hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24), seedBase = state.day * 97 + 13;
+  /* temperature: three thermometers, low / now / high */
+  { const a = sec(root, 'temp', L.temperature), v = a.querySelector('svg'), lo = d.tmin, hi = d.tmax, g = mk('g', {}, v);
+    const mn = Math.min(lo, 0) - 1, mx = Math.max(hi, lo + 4) + 2, Y = (t) => 84 - (t - mn) / (mx - mn) * 66;
+    LM.tempY = Y; LM.temp = [];
+    [['low', lo, 70], ['now', null, 165], ['high', hi, 260]].forEach(([k, val, x], i) => {
+      const tube = [[x - 7, 10], [x + 7, 10], [x + 7, 86], [x - 7, 86]];
+      const fillG = mk('g', {}, g); LM.temp.push({ k, x, fillG, val });
+      mk('path', { d: rgh(tube, seedBase + i * 5, .9, true), fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.3, 'stroke-linejoin': 'round' }, g);
+      const lab = mk('text', { x, y: 7, 'text-anchor': 'middle', 'font-size': 10 }, g); lab.textContent = L[k];
+      LM.temp[i].val_t = mk('text', { x: x + 12, y: 52, 'font-size': 13, class: 'hand' }, g);
+    }); }
+  /* wind: eight little flags, the current hour's drawn bold */
+  { const a = sec(root, 'wind', L.wind), v = a.querySelector('svg'); LM.wind = [];
+    for (let i = 0; i < 8; i++) { const h = i * 3, x = 22 + i * 41, w = hrs[h].wind, len = Math.max(8, Math.min(34, 8 + w * .7)), droop = Math.max(0, 14 - w * .35);
+      const g = mk('g', {}, v);
+      mk('path', { d: rgh([[x, 84], [x, 22]], seedBase + i, .8), fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.2, 'stroke-linecap': 'round' }, g);
+      const pts = [[x, 22], [x + len * .5, 22 + droop * .25 - 2], [x + len, 24 + droop], [x + len * .55, 32 + droop * .6], [x, 34]];
+      mk('path', { d: rgh(pts, seedBase + i * 3, 1.1, true), fill: PENCIL.warm, stroke: 'none', transform: 'translate(1.5 1.2)', opacity: .85 }, g);
+      const o = mk('path', { d: rgh(pts, seedBase + i * 3 + 1, .9, true), fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, g);
+      const t = mk('text', { x, y: 95, 'text-anchor': 'middle', 'font-size': 9.5 }, v); t.textContent = String(h).padStart(2, '0'); LM.wind.push({ o, t, h });
+    } }
+  /* rain: an hour-by-hour column chart with a cursor */
+  { const a = sec(root, 'rain', L.rain), v = a.querySelector('svg'), peak = Math.max(1.5, ...hrs.map((q) => q.precip + q.snow * .8));
+    mk('path', { d: rgh([[8, 80], [322, 80]], seedBase + 3, .8), stroke: PENCIL.ink, 'stroke-width': 1.1, fill: 'none' }, v);
+    hrs.forEach((q, i) => { const mm = q.precip + q.snow * .8, x = 12 + i * 13, hgt = mm > .02 ? Math.max(3, mm / peak * 58) : 0; if (!hgt) return;
+      inkShape(v, [[x, 80], [x + 8, 80], [x + 8, 80 - hgt], [x, 80 - hgt]], q.snow > .05 ? '#cfd8df' : PENCIL.water, seedBase + i * 11, { w: 1 }); });
+    [0, 6, 12, 18].forEach((h) => { const t = mk('text', { x: 12 + h * 13 + 4, y: 93, 'text-anchor': 'middle', 'font-size': 9.5 }, v); t.textContent = String(h).padStart(2, '0'); });
+    LM.rcur = mk('path', { d: 'M0 14 V82', stroke: PENCIL.ink, 'stroke-width': 1.3, 'stroke-dasharray': '3 3', fill: 'none' }, v); }
+  /* sky and light: the day's arc with the sun on it, UV hours in amber */
+  { const a = sec(root, 'sky', L.sky), v = a.querySelector('svg'), X = (h) => 20 + h / 24 * 290, y0 = 78;
+    mk('path', { d: rgh([[8, y0], [322, y0]], seedBase + 7, .8), stroke: PENCIL.ink, 'stroke-width': 1.1, fill: 'none' }, v);
+    const arcPts = []; for (let i = 0; i <= 24; i++) { const u = i / 24, h = d.rise + u * (d.set - d.rise); arcPts.push([X(h), y0 - Math.sin(Math.PI * u) * 56]); }
+    mk('path', { d: rgh(arcPts, seedBase + 9, 1.2), stroke: PENCIL.ink, 'stroke-width': 1.2, fill: 'none', 'stroke-dasharray': '1 5', 'stroke-linecap': 'round' }, v);
+    hrs.forEach((q, i) => { if (q.uv != null && q.uv >= 3) inkShape(v, [[X(i), 84], [X(i + 1), 84], [X(i + 1), 90], [X(i), 90]], '#e3a92b', seedBase + i * 3, { w: .8 }); });
+    LM.sunDot = mk('circle', { r: 8, fill: PENCIL.sun, stroke: PENCIL.ink, 'stroke-width': 1.3 }, v); LM.skyX = X; LM.skyY = y0; LM.arc = d;
+    const r1 = mk('text', { x: X(d.rise), y: 70, 'text-anchor': 'middle', 'font-size': 9.5 }, v); r1.textContent = hh2(d.rise); const r2 = mk('text', { x: X(d.set), y: 70, 'text-anchor': 'middle', 'font-size': 9.5 }, v); r2.textContent = hh2(d.set); }
+  /* air: fine particles as a row of dots against the WHO limit, when we have them */
+  if (DATA.air) { const a = sec(root, 'air', L.air), v = a.querySelector('svg'); LM.airDots = [];
+    for (let i = 0; i < 30; i++) { const c = mk('circle', { cx: 22 + (i % 15) * 20, cy: 28 + Math.floor(i / 15) * 30, r: 6.5, fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.1, 'stroke-dasharray': i < 15 ? '' : '2 3' }, v); LM.airDots.push(c); }
+    const t = mk('text', { x: 322, y: 94, 'text-anchor': 'end', 'font-size': 9.5 }, v); t.textContent = 'WHO 15'; }
+  /* after dark: the moon in its real phase */
+  { const a = sec(root, 'night', L.night), v = a.querySelector('svg'), p = moonPhase(d.date), g = mk('g', { transform: 'translate(165 48)' }, v);
+    mk('circle', { r: 30, fill: '#2b3558', opacity: .8, transform: 'translate(1.5 1.2)' }, g);
+    const lit = mk('path', { d: moonD(p, 30), fill: '#f4f1e4', transform: p > .5 ? 'scale(-1 1)' : '' }, g);
+    mk('path', { d: rgh(circlePts(0, 0, 30), seedBase + 21, 1, true), fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.4 }, g);
+    const lp = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100), tr = (12 + 24 * p) % 24;
+    LM.moon = { name: L.ph[Math.round(p * 8) % 8], lp, up: [hh2(((tr - 6) % 24 + 24) % 24), hh2((tr + 6) % 24)] }; }
+}
+const circlePts = (cx, cy, r, n = 18) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * Math.PI * 2) * r, cy + Math.sin(i / n * Math.PI * 2) * r]);
+function updLedger(L, d) {
+  const r = at(state.day, state.hour), hr = state.hour, set = (id, sent, facts) => { const a = $('sec-' + id); if (!a) return; a.querySelector('.ssent').textContent = sent; a.querySelector('.sfacts').textContent = facts; };
+  /* temperature */
+  { const t = Math.round(r.temp), w = L.tw[t < 1 ? 0 : t < 6 ? 1 : t < 11 ? 2 : t < 17 ? 3 : t < 24 ? 4 : 5];
+    for (const m of LM.temp) { const val = m.k === 'now' ? r.temp : m.val, y = LM.tempY(val), cold = val < 9; m.fillG.textContent = '';
+      mk('path', { d: rgh([[m.x - 5.6, y], [m.x + 5.6, y], [m.x + 5.6, 84], [m.x - 5.6, 84]], 31 + m.x, .6, true), fill: cold ? PENCIL.cold : PENCIL.warm, opacity: .75, transform: 'translate(1.2 .8)' }, m.fillG);
+      m.val_t.textContent = Math.round(val) + '°'; }
+    set('temp', L.tsent(w, t, Math.round(d.tmin), Math.round(d.tmax)), `${L.low} ${d.tmin.toFixed(1)}° · ${L.high} ${d.tmax.toFixed(1)}°`); }
+  /* wind */
+  { const k = bfOf(r.wind), gu = r.gust - r.wind >= 12 ? Math.round(r.gust) : 0, cur = Math.round(hr / 3) % 8;
+    LM.wind.forEach((f, i) => { f.o.setAttribute('stroke-width', i === cur ? 2.6 : 1.2); f.t.setAttribute('font-weight', i === cur ? 700 : 400); });
+    set('wind', L.wsent(L.bf[k], L.cmp[compassOf(r.dir)], gu), `${Math.round(r.wind)} ${L.unit} · ${L.bf[k]}, Beaufort ${k}`); }
+  /* rain */
+  { const ws = wetSpan(state.day), hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24), tot = hrs.reduce((s, q) => s + q.precip, 0);
+    LM.rcur.setAttribute('transform', `translate(${(12 + Math.floor(hr) * 13 + 4).toFixed(1)} 0)`);
+    set('rain', ws && tot >= .1 ? L.wet(String(ws[0]).padStart(2, '0') + ':00', String(ws[1]).padStart(2, '0') + ':00', tot < 1 ? tot.toFixed(1) : Math.round(tot)) : L.dry, `${tot.toFixed(1)} mm · ${r.precip.toFixed(1)} mm/h`); }
+  /* sky and light */
+  { const len = Math.round((d.set - d.rise) * 60), u = clampN((hr - d.rise) / (d.set - d.rise)), up = hr >= d.rise && hr <= d.set, hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24);
+    LM.sunDot.setAttribute('cx', LM.skyX(hr).toFixed(1)); LM.sunDot.setAttribute('cy', (up ? LM.skyY - Math.sin(Math.PI * u) * 56 : LM.skyY).toFixed(1)); LM.sunDot.setAttribute('opacity', up ? 1 : .25);
+    let uvTxt = '', uvMax = 0, uvH = 0; hrs.forEach((q, i) => { if (q.uv != null && q.uv > uvMax) { uvMax = q.uv; uvH = i; } }); if (uvMax >= 3) uvTxt = L.uvs(Math.round(uvMax), hh2(uvH));
+    set('sky', L.daylight(hh2(d.rise), hh2(d.set), `${Math.floor(len / 60)} h ${len % 60} min`) + uvTxt, `${(100 - r.cover).toFixed(0)}% ${lang === 'es' ? 'despejado' : 'clear'}`); }
+  /* air */
+  if (DATA.air && $('sec-air')) { const pm = DATA.air[state.day * 24 + Math.floor(hr)]; $('sec-air').style.display = pm == null ? 'none' : ''; if (pm != null) { const v = Math.round(pm); LM.airDots.forEach((c, i) => { c.setAttribute('fill', i < v ? (i < 15 ? PENCIL.moss : PENCIL.warm) : 'none'); c.setAttribute('fill-opacity', .75); });
+    set('air', L.airs(v, v <= 15), `PM2.5 ${pm.toFixed(1)} µg/m³`); } }
+  /* moon */
+  set('night', `${LM.moon.name}, ${L.lit(LM.moon.lp)}`, L.up(LM.moon.up[0], LM.moon.up[1]) + ' (≈)');
+}
 function render(full) {
   if (!DATA) return;
   if (full) { drawDay(); setMoon(); }
   drawHand();
   const r = pushToScene(state.day, state.hour);
   label(r);
+  drawLedger();
   document.querySelectorAll('#week button').forEach((b, i) => b.classList.toggle('on', i === state.day));
 }
 const rafRender = (full) => { if (pendingRender) return; pendingRender = requestAnimationFrame(() => { pendingRender = 0; render(full); }); };
