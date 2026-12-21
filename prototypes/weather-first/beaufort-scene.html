@@ -153,7 +153,9 @@
   .fall.down .pop { animation: none; }
 
   /* the beach: shown instead of the cottage, trees and washing line at a coast */
-  .bch { display: none; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
+  .bch { display: none; }
+  svg.beach #flyers .fly:not(.once) { display: none; }
+  #waveTag text { font: 700 10px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #2a2622; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
   .pen { transform-box: fill-box; transform-origin: 0 50%; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
   .wrow-bob { animation: wbob calc(var(--wp, 8) * 1s) ease-in-out infinite; }
   .wdrift { animation: wdrift var(--wdur, 9s) linear infinite; }
@@ -1864,7 +1866,7 @@ function buildSeaRows(F, per) {
     for (let c = 0; c < 12; c++) { const x = R() * 340 + 10, th = .04 + R() * .94, sz = (.7 + t * .9), dy = R() * 3 - 1, dur = 2.2 + R() * 3, dl = -R() * 5;
       if (th > wcMax) continue;
       caps += `<g style="opacity:clamp(0, calc((var(--wc,0) - ${n1(th)}) * 6), 1)"><path class="capf" d="M${n1(x)} ${n1(dy)} q${n1(3 * sz)} ${n1(-4 * sz)} ${n1(7 * sz)} 0 q${n1(-3.5 * sz)} ${n1(-1.4 * sz)} ${n1(-7 * sz)} 0z" fill="#fff" stroke="#6f93a3" stroke-width=".5" style="animation-duration:${n1(dur)}s;animation-delay:${n1(dl)}s"/></g>`; }
-    h += `<g transform="translate(0 ${n1(y)})"><g class="wrow-bob" style="animation-delay:${n1(-i * .37)}s"><g style="transform:scaleY(calc(${k.toFixed(2)} * (.1 + var(--wa,.4) * 1.7)))"><g class="wdrift" style="--lam:${n1(lam)};--wdur:${n1(lam / (3 + 4 * t))}s"><path d="${d}" stroke="#4f86a1" stroke-width="${n1(.8 + t)}" fill="none" opacity=".4" transform="translate(0 ${n1(2 + 3 * t)})"/><path d="${d}" stroke="#f4fafa" stroke-width="${n1(.8 + t * 1.4)}" fill="none" opacity="${n1(.5 + .4 * t)}" stroke-linecap="round"/></g></g>${caps}</g></g>`;
+    h += `<g transform="translate(0 ${n1(y)})"><g class="wrow-bob" style="animation-delay:${n1(-i * .37)}s"><g style="transform:scaleY(calc(${k.toFixed(2)} * (.15 + var(--wa,.4) * 3.2)))"><g class="wdrift" style="--lam:${n1(lam)};--wdur:${n1(lam / (3 + 4 * t))}s"><path d="${d}" stroke="#4f86a1" stroke-width="${n1(.8 + t)}" fill="none" opacity=".4" transform="translate(0 ${n1(2 + 3 * t)})"/><path d="${d}" stroke="#f4fafa" stroke-width="${n1(.8 + t * 1.4)}" fill="none" opacity="${n1(.5 + .4 * t)}" stroke-linecap="round"/></g></g>${caps}</g></g>`;
   }
   for (let i = 0; i < 30; i++) { const th = .05 + R() * .9, y = 214 + R() * 140, x = R() * 320, len = 22 + R() * 40; if (th > fsMax) continue;
     h += `<g style="opacity:clamp(0, calc((var(--fs,0) - ${n1(th)}) * 4), 1)"><path class="streak" d="M${n1(x)} ${n1(y)} h${n1(len)}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none" style="animation-delay:${n1(-R() * 2.4)}s"/></g>`; }
@@ -1883,6 +1885,7 @@ function buildBeach() {
   h += `<rect y="${HZ}" width="360" height="190" fill="url(#scl)" style="opacity:var(--rip,0)"/><rect y="${HZ}" width="360" height="120" fill="url(#sheen)" style="opacity:calc(var(--mir,0) * .55)"/>`;
   h += `<path d="${rgh([[-5, HZ], [90, HZ - 1], [180, HZ + .5], [270, HZ - 1], [365, HZ]], 5, .5)}" stroke="${INK}" stroke-width="1.6" fill="none"/>`;
   h += '<g id="seaRows"></g>';
+  h += `<g id="waveTag" transform="translate(8 ${HZ + 8})"><rect width="112" height="18" rx="9" fill="#fffdf7" fill-opacity=".88" stroke="${INK}" stroke-width="1.1"/><text id="waveTxt" x="56" y="12.5" text-anchor="middle"></text></g>`;
   h += `<rect y="${HZ}" width="360" height="270" fill="#fff" style="opacity:calc(var(--whs,0) * .6)"/><rect y="${HZ}" width="360" height="270" fill="#dfe8ea" style="opacity:var(--vis,0)"/>`;
   /* sailing boats: they really sail (see boatTick): downwind boats face right, the one beating upwind faces left and tacks */
   const sail = (id, hull) => `<g id="${id}"><g class="wrow-bob" style="animation-delay:${n1(-(id.charCodeAt(2) % 5) * .8)}s"><g class="rock"><g class="heel"><g id="${id}f">
@@ -1932,20 +1935,18 @@ function buildBeach() {
 }
 /* the sailing boats: speed follows the wind, direction follows where it blows from.
    The scene's wind blows left to right, so a wind from the west runs boats along with it; a wind from the east means beating upwind. */
-const BOATS = [{ id: 'sbA', x: 246, y: 266, s: .62, kind: 'run', mul: 1 }, { id: 'sbB', x: 176, y: 236, s: .36, kind: 'beat', mul: .5, ph: 0 }, { id: 'sbC', x: 52, y: 228, s: .3, kind: 'run', mul: .7 }];
-let boatLast = 0, boatRun = false, BOAT = { kmh: 0, rel: 0 };
+const BOATS = [{ id: 'sbA', x: 246, y: 266, s: .62, kind: 'run', mul: 1 }, { id: 'sbB', x: 176, y: 236, s: .36, kind: 'run', mul: .8 }, { id: 'sbC', x: 52, y: 228, s: .3, kind: 'run', mul: .7 }];
+let boatLast = 0, boatRun = false, BOAT = { kmh: 0, sx: 1 };
 function boatTick(t) {
   const svg = $('scene'); if (!svg || !svg.classList.contains('beach')) { boatRun = false; return; }
   const dt = Math.min(.1, (t - boatLast) / 1000 || 0); boatLast = t;
-  const v = Math.min(45, BOAT.kmh) * .55, along = .45 + .55 * (1 + Math.cos(BOAT.rel * Math.PI / 180)) / 2;
+  /* every sailing boat runs the same way, downwind: wind from the west carries them east (right), from the east, left */
+  const v = Math.min(45, BOAT.kmh) * .55 * Math.max(.4, Math.abs(BOAT.sx)), sgn = BOAT.sx >= 0 ? 1 : -1;
   for (const b of BOATS) {
     const el = $(b.id), fl = $(b.id + 'f'); if (!el) continue;
-    let dx, dy = 0, face;
-    if (b.kind === 'run') { dx = v * b.mul * along * b.s * 1.4; face = -1; }
-    else { b.ph = (b.ph || 0) + dt; const leg = 14; dx = -v * b.mul * .6 * b.s * 1.6; dy = (((b.ph % (2 * leg)) < leg ? 1 : -1)) * 2.4 * b.s * 1.5 * (BOAT.kmh > 3 ? 1 : 0); face = 1; }
-    b.x += dx * dt; b.y += dy * dt; b.y = Math.max(b.y0 - 8, Math.min(b.y0 + 8, b.y));
+    b.x += sgn * v * b.mul * b.s * 1.4 * dt;
     if (b.x > 400) b.x = -40; if (b.x < -40) b.x = 400;
-    el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.s})`); fl.setAttribute('transform', face < 0 ? 'scale(-1 1)' : '');
+    el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.s})`); fl.setAttribute('transform', sgn > 0 ? 'scale(-1 1)' : '');
   }
   requestAnimationFrame(boatTick);
 }
@@ -1966,7 +1967,8 @@ function seaScene() {
   set('--wk', Math.min(1, kmh / 80)); set('--wc', tab(F, SEA_T.wc)); set('--capk', 1 + Math.min(1, Math.max(0, (F - 3) / 4)) * 1.2);
   set('--fs', tab(F, SEA_T.fs)); set('--fsl', 1 + Math.min(1, Math.max(0, (F - 7) / 3)) * 1.4); set('--spr', tab(F, SEA_T.spr)); set('--whs', tab(F, SEA_T.whs));
   set('--vis', tab(F, SEA_T.vis)); set('--rip', tab(F, SEA_T.rip)); set('--mir', tab(F, SEA_T.mir)); set('--boatS', tab(F, SEA_T.boatS)); set('--boatF', tab(F, SEA_T.boatF));
-  BOAT.kmh = kmh; BOAT.rel = Math.abs(((+$('dir').value - 270 + 540) % 360) - 180); if (!boatRun) { boatRun = true; boatLast = performance.now(); requestAnimationFrame(boatTick); }
+  BOAT.kmh = kmh; BOAT.sx = Math.sin((+$('dir').value + 180) * Math.PI / 180); if (!boatRun) { boatRun = true; boatLast = performance.now(); requestAnimationFrame(boatTick); }
+  { const t = $('waveTxt'); if (t) t.textContent = pl(`Waves ${h.toFixed(1)} m · ${Math.round(per)} s`, `Olas ${h.toFixed(1).replace('.', ',')} m · ${Math.round(per)} s`); }
   const key = Math.round(F) + '|' + Math.round(per); if (key !== seaKey) { seaKey = key; buildSeaRows(Math.round(F), per); }
 }
 window.seaScene = seaScene;
