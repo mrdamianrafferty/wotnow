@@ -1329,6 +1329,14 @@ load(place);
         e.parentNode.insertBefore(c, e); e.style.fill = 'none'; e.dataset.split = '1'; clones.push(c);
       }
     }
+    // lightning: a warm paper wash instead of a white flash, and a thin jagged bolt with its yellow laid in off the line
+    const flash = document.querySelector('#lightning .flash'), bolt = flash.querySelector('path');
+    flash.querySelector('rect').dataset.of = '#fff'; flash.querySelector('rect').setAttribute('fill', '#fbf1cf');
+    bolt.dataset.od = bolt.getAttribute('d'); bolt.dataset.ow = bolt.getAttribute('stroke-width'); bolt.dataset.of = bolt.getAttribute('fill');
+    const D = 'M296 0 L279 66 L292 70 L268 134 L283 139 L257 214 L304 118 L289 113 L309 62 L297 58 L311 0Z';
+    bolt.setAttribute('d', D); bolt.setAttribute('stroke-width', '.9'); bolt.setAttribute('fill', 'none'); bolt.dataset.bolt = '1';
+    const fillB = bolt.cloneNode(false); fillB.setAttribute('fill', '#f1c84b'); fillB.setAttribute('stroke', 'none'); fillB.setAttribute('transform', 'translate(2.4 1.8)'); fillB.dataset.clone = '1';
+    bolt.parentNode.insertBefore(fillB, bolt); clones.push(fillB);
     const g = document.getElementById('grainR'); g.style.display = '';
   }
   function disable() {
@@ -1343,6 +1351,9 @@ load(place);
       if (e.dataset.fl) e.classList.remove('fl');
       delete e.dataset.ow; delete e.dataset.of; delete e.dataset.os; delete e.dataset.split; delete e.dataset.fl;
     }
+    const bolt = document.querySelector('#lightning .flash path');
+    if (bolt.dataset.od) { bolt.setAttribute('d', bolt.dataset.od); bolt.setAttribute('stroke-width', bolt.dataset.ow); bolt.setAttribute('fill', bolt.dataset.of); delete bolt.dataset.od; }
+    const fr = document.querySelector('#lightning .flash rect'); if (fr.dataset.of) { fr.setAttribute('fill', fr.dataset.of); delete fr.dataset.of; }
     document.getElementById('grainR').style.display = 'none';
   }
   const sel = document.getElementById('look');
