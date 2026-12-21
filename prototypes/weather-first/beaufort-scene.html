@@ -155,6 +155,7 @@
   /* the beach: shown instead of the cottage, trees and washing line at a coast */
   .bch { display: none; }
   svg.beach #flyers .fly:not(.once) { display: none; }
+  #world.flip #waveTag text { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
   #waveTag text { font: 700 10px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #2a2622; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
   .pen { transform-box: fill-box; transform-origin: 0 50%; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
   .wrow-bob { animation: wbob calc(var(--wp, 8) * 1s) ease-in-out infinite; }
@@ -1941,12 +1942,12 @@ function boatTick(t) {
   const svg = $('scene'); if (!svg || !svg.classList.contains('beach')) { boatRun = false; return; }
   const dt = Math.min(.1, (t - boatLast) / 1000 || 0); boatLast = t;
   /* every sailing boat runs the same way, downwind: wind from the west carries them east (right), from the east, left */
-  const v = Math.min(45, BOAT.kmh) * .55 * Math.max(.4, Math.abs(BOAT.sx)), sgn = BOAT.sx >= 0 ? 1 : -1;
+  const v = Math.min(45, BOAT.kmh) * .55 * Math.max(.4, Math.abs(BOAT.sx)), sgn = 1;   /* the whole #world is mirrored for an easterly, so downwind is always to the right here */
   for (const b of BOATS) {
     const el = $(b.id), fl = $(b.id + 'f'); if (!el) continue;
     b.x += sgn * v * b.mul * b.s * 1.4 * dt;
     if (b.x > 400) b.x = -40; if (b.x < -40) b.x = 400;
-    el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.s})`); fl.setAttribute('transform', sgn > 0 ? 'scale(-1 1)' : '');
+    el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.s})`); fl.setAttribute('transform', 'scale(-1 1)');
   }
   requestAnimationFrame(boatTick);
 }
