@@ -1354,14 +1354,17 @@ function buildParts() {
 }
 /* the moon is drawn in the phase it really has on that date (northern hemisphere: waxing is lit on the right) */
 function moonPhase(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return ((((Date.UTC(y, m - 1, d, 20) - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) / 29.530588853) % 1 + 1) % 1; }
-/* The moon has a minimal face: two dots and a short line, sitting on the lit part so it moves with the phase.
+/* The moon has a minimal face, drawn straight on in the middle of the disc. Where it crosses the lit part it is dark ink;
+   where it crosses the shadow it is pale ink, so half a smile can sit in the dark. Only shown once more than half is lit.
    Drawn for a moon of radius 16; scale it for other sizes. */
+let moonFaceN = 0;
 function moonFaceMarkup(p) {
-  const k = Math.cos(2 * Math.PI * p), f = (1 - k) / 2, wid = 16 * (1 - k), xc = (p > .5 ? -1 : 1) * 16 * (1 + k) / 2;
-  if (f <= .5) return '';   // a face only once more than half the moon is lit
-  const s = Math.max(.45, Math.min(1, wid / 26)), I = '#2a2622';
-  const eyes = `<circle cx="-4.4" cy="-2.6" r="1.2" fill="${I}"/><circle cx="4.4" cy="-2.6" r="1.2" fill="${I}"/>`;
-  return `<g transform="translate(${xc.toFixed(1)} 2) scale(${s.toFixed(2)})">${eyes}<path d="M-2.6 3.4 Q0 5.2 2.6 3.4" stroke="${I}" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>`;
+  const k = Math.cos(2 * Math.PI * p), f = (1 - k) / 2;
+  if (f <= .5) return '';
+  const id = 'mf' + (moonFaceN++ % 1000), flip = p > .5 ? ' transform="scale(-1 1)"' : '';
+  const face = c => `<g transform="translate(0 2)"><circle cx="-4.6" cy="-2.6" r="1.25" fill="${c}"/><circle cx="4.6" cy="-2.6" r="1.25" fill="${c}"/><path d="M-3.4 3.4 Q0 6 3.4 3.4" stroke="${c}" stroke-width="1.15" fill="none" stroke-linecap="round"/></g>`;
+  return `<defs><clipPath id="${id}l"><path d="${moonD(p, 16)}"${flip}/></clipPath><clipPath id="${id}d"><path clip-rule="evenodd" d="M-16 0a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z ${moonD(p, 16)}"${flip}/></clipPath></defs>`
+    + `<g clip-path="url(#${id}l)">${face('#2a2622')}</g><g clip-path="url(#${id}d)">${face('#f4f1e4')}</g>`;
 }
 function moonD(p, r) {
   const k = Math.cos(2 * Math.PI * p);
