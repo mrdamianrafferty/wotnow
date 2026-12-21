@@ -11,6 +11,19 @@ A weather app that tells you the weather the way a person would, and shows it as
 - English and Spanish at launch.
 - One scene per moment: a cottage, trees, a walker, sky, sun and moon, all driven by the forecast. Scrub through the day and the week; the details ledger underneath has the numbers in plain words.
 
+### Positioning
+
+**Lovely by default. Detailed when you need it.**
+
+The appeal is to people who find conventional weather apps overwhelming, without giving up the sophisticated weather and marine data already built for Go Daisy. The default view is the illustrated scene and one plain sentence; the depth sits a tap away in the details ledger and, later, in Pro layers.
+
+What this means in practice:
+
+- The default screen never shows a chart or a bare number you have to interpret.
+- Every number has a plain-words version first, and the precise reading one tap behind it (as the ledger does today).
+- Marine and tide data from Go Daisy (waves, swell, tides, sea temperature) come in as extra ledger sections for coastal places, described in the same plain voice. They are the natural first Pro layer, since they are the depth most weather apps lack. Which supplier and which parts of the existing marine pipeline can be reused is to be checked when the repo starts.
+- Keep "describe, never advise" for the marine sections too: say what the sea is like, not whether to go out in it.
+
 ## 2. Name and home
 
 Availability of every name below is **unchecked** (App Store, domains, trademarks). Do that before choosing.
