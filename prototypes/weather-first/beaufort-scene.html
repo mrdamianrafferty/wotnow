@@ -54,6 +54,20 @@
   .timebar { padding: 10px 18px 6px; border-top: 1px solid #eee8dc; }
   .tbtop { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
   .tbstatus { font-size:12px; color:var(--muted); }
+  .pwrap { position:relative; }
+  .pbtn { font: inherit; font-size:14px; background:#fff; border:1px solid #d9d2c4; border-radius:999px; padding:6px 12px; color:var(--ink); cursor:pointer; }
+  .pbtn::after { content:" ▾"; color:var(--muted); }
+  .ppanel { position:absolute; z-index:20; left:0; top:calc(100% + 6px); width:min(310px, 86vw); background:#fff; border:1px solid #d9d2c4; border-radius:14px; padding:10px; box-shadow:0 8px 28px rgba(60,50,30,.18); }
+  .ppanel[hidden] { display:none; }
+  .ppanel input { width:100%; box-sizing:border-box; font: inherit; font-size:16px; padding:8px 10px; border:1px solid #d9d2c4; border-radius:10px; }
+  .pgeo { margin-top:8px; width:100%; font: inherit; font-size:14px; padding:8px; border:1px solid #d9d2c4; border-radius:10px; background:#faf8f4; cursor:pointer; text-align:left; }
+  .pmsg { font-size:12px; color:var(--muted); min-height:0; margin-top:6px; }
+  .plist { list-style:none; margin:4px 0 0; padding:0; max-height:200px; overflow:auto; }
+  .plist li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 6px; border-radius:8px; cursor:pointer; font-size:14px; }
+  .plist li:hover, .plist li.on { background:#eef5ee; }
+  .plist li small { color:var(--muted); font-size:12px; }
+  .plist li .x { border:0; background:none; color:var(--muted); font-size:16px; cursor:pointer; padding:0 4px; }
+  .psub { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:10px; }
   .tbmain { display:flex; gap:12px; align-items:center; }
   #ribbon { width:100%; height:auto; display:block; touch-action:none; cursor:grab; margin:2px 0 4px; }
   #ribbon:active { cursor:grabbing; }
@@ -643,7 +657,16 @@
     </div>
 
     <div class="timebar">
-      <div class="tbtop"><select id="place" title="Where"></select><span id="tbstatus" class="tbstatus"></span></div>
+      <div class="tbtop"><div class="pwrap"><button id="placeBtn" class="pbtn" type="button" aria-haspopup="true"></button>
+        <div id="placePanel" class="ppanel" hidden>
+          <input id="placeQ" type="search" autocomplete="off" placeholder="Search a town or city">
+          <button id="placeGeo" type="button" class="pgeo">📍 Use my location</button>
+          <div id="placeMsg" class="pmsg"></div>
+          <ul id="placeRes" class="plist"></ul>
+          <div class="psub" id="placeSavedH">Places</div>
+          <ul id="placeSaved" class="plist"></ul>
+        </div></div>
+        <select id="place" hidden></select><span id="tbstatus" class="tbstatus"></span></div>
       <div class="week" id="week"></div>
       <div class="parts" id="parts"></div>
       <div class="row"><button id="tbnow">Now</button><button id="tbplay">Play</button><button id="tbnumsb">numbers</button></div>
@@ -1685,9 +1708,65 @@ $('fullMoon').onclick = () => {
 };
 $('tbnow').onclick = () => { stopPlay(); window.DEMO_FULL = false; $('fullMoon').textContent = '🌕 Full-moon midnight'; state.day = DATA.nowDay; state.hour = DATA.nowHour; render(true); };
 $('tbnumsb').onclick = () => $('tbnums').classList.toggle('open');
-$('place').onchange = (e) => { stopPlay(); place = e.target.value; load(place); };
 $('lang').addEventListener('change', () => { if (DATA) { buildWeek(); buildParts(); render(false); } });
-Object.entries(PLACES).forEach(([id, p]) => { const o = document.createElement('option'); o.value = id; o.textContent = p[0]; $('place').appendChild(o); });
+/* ---- choosing a place: search, "use my location", saved places (remembered on this device) ---- */
+const DEFAULT_IDS = Object.keys(PLACES), pl = (en, es) => lang === 'es' ? es : en;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let mine = store.get('wf.places', []);           // [{id, name, lat, lon}] added by the person
+mine.forEach(m => { PLACES[m.id] = [m.name, m.lat, m.lon]; });
+function addOption(id) { if ([...$('place').options].some(o => o.value === id)) return; const o = document.createElement('option'); o.value = id; o.textContent = PLACES[id][0]; $('place').appendChild(o); }
+Object.keys(PLACES).forEach(addOption);
+function savePlace(id, name, lat, lon) {
+  PLACES[id] = [name, lat, lon]; addOption(id);
+  if (!DEFAULT_IDS.includes(id) && !mine.some(m => m.id === id)) { mine.unshift({ id, name, lat, lon }); mine = mine.slice(0, 8); store.set('wf.places', mine); }
+}
+function choose(id) { stopPlay(); place = id; $('place').value = id; store.set('wf.place', id); $('placeBtn').textContent = PLACES[id][0]; $('placePanel').hidden = true; load(id); }
+function drawSaved() {
+  const ul = $('placeSaved'); ul.innerHTML = '';
+  $('placeSavedH').textContent = pl('Places', 'Lugares');
+  Object.keys(PLACES).forEach(id => {
+    const li = document.createElement('li'); if (id === place) li.className = 'on';
+    li.innerHTML = '<span></span>'; li.firstChild.textContent = PLACES[id][0];
+    li.onclick = () => choose(id);
+    if (!DEFAULT_IDS.includes(id)) { const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = pl('Remove', 'Quitar');
+      x.onclick = (e) => { e.stopPropagation(); mine = mine.filter(m => m.id !== id); store.set('wf.places', mine); delete PLACES[id]; [...$('place').options].forEach(o => { if (o.value === id) o.remove(); }); if (place === id) choose('london'); else drawSaved(); };
+      li.appendChild(x); }
+    ul.appendChild(li);
+  });
+}
+function openPanel() { $('placePanel').hidden = false; $('placeQ').placeholder = pl('Search a town or city', 'Busca un pueblo o ciudad'); $('placeGeo').textContent = pl('📍 Use my location', '📍 Usar mi ubicación'); $('placeMsg').textContent = ''; $('placeRes').innerHTML = ''; drawSaved(); setTimeout(() => $('placeQ').focus(), 30); }
+$('placeBtn').onclick = (e) => { e.stopPropagation(); $('placePanel').hidden ? openPanel() : ($('placePanel').hidden = true); };
+document.addEventListener('click', (e) => { if (!$('placePanel').hidden && !$('placePanel').contains(e.target)) $('placePanel').hidden = true; });
+let searchT = 0, searchN = 0;
+$('placeQ').oninput = () => {
+  clearTimeout(searchT); const q = $('placeQ').value.trim(), ul = $('placeRes');
+  if (q.length < 2) { ul.innerHTML = ''; $('placeMsg').textContent = ''; return; }
+  searchT = setTimeout(async () => {
+    const n = ++searchN; $('placeMsg').textContent = pl('Searching…', 'Buscando…');
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=${lang}&format=json`), j = await r.json();
+      if (n !== searchN) return;
+      const res = j.results || []; ul.innerHTML = ''; $('placeMsg').textContent = res.length ? '' : pl('No place found', 'No se encontró ningún lugar');
+      res.forEach(g => {
+        const id = 'g' + g.latitude.toFixed(2) + ',' + g.longitude.toFixed(2), li = document.createElement('li'), sub = [g.admin1, g.country].filter(Boolean).join(', ');
+        li.innerHTML = '<span></span><small></small>'; li.firstChild.textContent = g.name; li.lastChild.textContent = sub;
+        li.onclick = () => { savePlace(id, g.name, g.latitude, g.longitude); choose(id); };
+        ul.appendChild(li);
+      });
+    } catch (e) { if (n === searchN) $('placeMsg').textContent = pl('Could not search just now', 'No se pudo buscar ahora'); }
+  }, 300);
+};
+$('placeGeo').onclick = () => {
+  const msg = $('placeMsg');
+  if (!navigator.geolocation || !window.isSecureContext) { msg.textContent = pl('Your location needs a secure (https) page. Search for a place instead.', 'La ubicación necesita una página segura (https). Busca un lugar.'); return; }
+  msg.textContent = pl('Finding you…', 'Buscándote…');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { const lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100, id = 'me'; mine = mine.filter(m => m.id !== id); savePlace(id, pl('My location', 'Mi ubicación'), lat, lon); choose(id); },
+    () => { msg.textContent = pl('Could not get your location. Search for a place instead.', 'No se pudo obtener tu ubicación. Busca un lugar.'); },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+};
+$('lang').addEventListener('change', () => { $('placeBtn').textContent = PLACES[place][0]; });
+{ const last = store.get('wf.place', 'london'); place = PLACES[last] ? last : 'london'; $('place').value = place; $('placeBtn').textContent = PLACES[place][0]; }
 load(place);
 })();
 </script>
