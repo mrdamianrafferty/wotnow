@@ -277,7 +277,7 @@
         <rect width="360" height="530" fill="url(#sky)"/>
 
         <rect width="360" height="190" fill="url(#ceil)" style="opacity:var(--cover,0)"/>
-        <g style="opacity:var(--day,1);transform:translate(var(--sdx,0px),var(--sdy,0px))"><g transform="translate(-62 30)" style="opacity:var(--sun,1)">
+        <g style="opacity:var(--day,1);transform:translate(var(--sunx,-60px),var(--suny,-20px));transition:none"><g style="opacity:var(--sun,1)">
           <circle cx="272" cy="78" r="38" fill="#fff3c4" opacity=".55"/>
           <circle cx="272" cy="78" r="24" fill="#f7d774" stroke="#2a2622" stroke-width="2"/>
         </g></g>
@@ -1150,8 +1150,8 @@ function pushToScene(day, hour) {
   const u = clampN((hour - d.rise) / (d.set - d.rise));
   svg.style.setProperty('--night', nightA.toFixed(3));
   svg.style.setProperty('--day', dayA.toFixed(3));
-  svg.style.setProperty('--sdx', (40 + u * 280 - 272).toFixed(1) + 'px');
-  svg.style.setProperty('--sdy', (150 - Math.sin(Math.PI * u) * 100 - 78).toFixed(1) + 'px');
+  svg.style.setProperty('--sunx', (36 + u * 240 - 272).toFixed(1) + 'px');   // sun centre runs x 36 → 276, so the clock corner stays clear
+  svg.style.setProperty('--suny', (232 - Math.sin(Math.PI * u) * 178 - 78).toFixed(1) + 'px');
   setWeather({ cover: clampN(r.cover / 100), rain, snow, fog, thunder: storm });
   return r;
 }
