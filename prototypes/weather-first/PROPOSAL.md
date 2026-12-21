@@ -1,0 +1,113 @@
+# Weather-first app: proposal
+
+Status: draft for decision. Prototype: `prototypes/weather-first/beaufort-scene.html` (draft PR #290), live preview at https://weather-first-prototype.vercel.app
+
+## 1. What it is
+
+A weather app that tells you the weather the way a person would, and shows it as a pencil drawing instead of charts.
+
+- Illustrated rather than instrumented. Conversational rather than numerical. Playful rather than sarcastic. Simple by default, precise readings a tap away.
+- Describe, never advise. It says what the weather is like, not what you should do about it. Activity-first presentation stays in Go Daisy.
+- English and Spanish at launch.
+- One scene per moment: a cottage, trees, a walker, sky, sun and moon, all driven by the forecast. Scrub through the day and the week; the details ledger underneath has the numbers in plain words.
+
+## 2. Name and home
+
+Availability of every name below is **unchecked** (App Store, domains, trademarks). Do that before choosing.
+
+| Option | For | Against |
+|---|---|---|
+| Daisy Weather | Sits in the family, easy to find, easy to explain | Generic; competes with Go Daisy's own weather |
+| Pencil Sky | Describes the look, memorable | Says nothing about the sentences |
+| Fair Weather | Warm, plain English | Crowded search term; harder in Spanish |
+| Little Weather | Friendly, matches the tone | Vague |
+
+Recommendation: **a new repo**, not a folder in WotNow. It is a different product with its own release rhythm, store listing and bundle ID, and the Go Daisy repo already carries a large Next.js app. Share the weather logic by copying the sentence engine and its tests in at first, and extract a package later only if both apps keep changing it.
+
+Bundle ID, store name and domain follow the name. Suggested pattern: `io.godaisy.<name>` if it is meant to read as part of the family, a fresh reverse-domain if not.
+
+## 3. Stack
+
+Vite, React and TypeScript, wrapped with Capacitor. This is the Fly Cast Coach stack, so the build, signing, Xcode Cloud and TestFlight steps are already known (and its `npm run ios` lesson applies: always rebuild the web bundle before archiving).
+
+Why not Next.js like the Daisy apps: the app is a static client with no pages to render on a server, it needs to work offline, and a static bundle is simpler to wrap. Server work is limited to one small forecast proxy (below).
+
+Structure, replacing the single HTML file:
+
+- `engine/`: sentences, summaries, outfit, plain-wording helpers, moon phase. Pure functions with tests. Starts from `lib/godaisy/weather/sentence.ts` and its 29 tests.
+- `scene/`: the SVG scene as components, with the weather to visuals mapping (the `params()` curve tables) separated from the drawing. Characters, outfits, animals, pencil look as pieces.
+- `data/`: provider interface, caching, places.
+- `ui/`: scrubber, week strip, ledger, place picker.
+- `i18n/`: en and es strings in one place, so a translator can review them without reading code.
+
+## 4. Weather data
+
+Both providers are already available to us. Neither should be called straight from the app, for three reasons:
+
+1. **The Open-Meteo paid plan uses an API key.** A key inside an app bundle or web page can be copied by anyone.
+2. **MET Norway asks every client to identify itself with a User-Agent and to respect its cache headers.** Browsers cannot set the User-Agent, and a web view is a browser.
+3. A proxy gives one place to cache and one place to switch providers.
+
+### Forecast proxy
+
+A single endpoint, for example `/api/forecast?lat=&lon=`, deployed on Vercel:
+
+- Rounds the position to about 1 km (two decimals). The app already does this, so cached answers are shared across nearby people and nothing precise is sent.
+- Caches by grid cell for 15 to 30 minutes, using the runtime cache. This cuts provider calls sharply and keeps cost flat as users grow.
+- Calls **Open-Meteo through the paid customer host with the API key** as the primary source. Falls back to **MET Norway** if Open-Meteo errors or is rate-limited.
+- Returns one normalised shape (hourly temperature, cloud, precipitation, snow, weather code, wind, direction, gusts, UV, plus daily sunrise and sunset), so the app never knows which provider answered.
+- Sends the User-Agent and honours `Expires` / `If-Modified-Since` for MET Norway.
+- Logs no positions.
+
+The app keeps its own on-device cache (30 minutes, last good forecast shown when offline) as it does in the prototype.
+
+### Gaps to handle in the normaliser (MET Norway)
+
+- It has no air quality, so the air section would simply not appear on fallback.
+- Weather codes are symbol names, not WMO codes; map them to the same internal kinds (rain, snow, storm, fog, clear).
+- Sunrise and sunset come from a separate MET endpoint, or can be computed locally from latitude, longitude and date.
+- Attribution is required (CC BY 4.0). Put it in an About screen and the store notes.
+
+### Other data calls
+
+- Place search uses Open-Meteo geocoding, which the paid plan covers. Search text is the only thing sent, never the saved places list.
+- Air quality uses the same plan, through the proxy.
+- Moon phase, sun and moon arcs are computed on the device.
+
+To confirm before building: the plan's monthly call limit against projected use with caching, and whether the plan permits use in a distributed app (it should, being a commercial plan, but read the terms).
+
+## 5. What is already done, and what the rebuild means
+
+Done in the prototype and worth keeping exactly: the sentence engine, the Beaufort wind scene and tuning, characters (person, panda, frog, with a hidden comb-over gent), outfits by temperature and rain, weather layers, day ribbon and scrubber, sun and moon arcs, moon face and harvest moon, washing line, cat, birds and bats, midnight full-moon werewolf, the plain-words details ledger, place search with saved places and caching.
+
+The rebuild is a port, not a redesign. The risky part is keeping the feel (timings, curves, the pencil look) identical, so the first milestone is visual parity checked side by side with the prototype, not new features.
+
+## 6. Plan
+
+| Step | What | Rough size |
+|---|---|---|
+| 0 | Decide name, bundle ID, repo; check availability | a day of decisions |
+| 1 | Repo, stack, CI, engine package with tests, i18n scaffold | 1 to 2 days |
+| 2 | Forecast proxy with caching and MET fallback, normaliser tests | 1 to 2 days |
+| 3 | Port the scene and characters; side-by-side parity check | 3 to 5 days |
+| 4 | Port scrubber, week strip, ledger, place picker | 2 to 3 days |
+| 5 | Capacitor wrap, icon, splash, privacy answers, TestFlight | 1 to 2 days |
+| 6 | Spanish review by a native speaker; accessibility pass (reduced motion, text sizes, screen reader text for the scene) | 2 days plus reviewer time |
+
+Estimates assume focused work and are for a first TestFlight build, not launch.
+
+## 7. Risks and open questions
+
+- **Performance on phones.** The scene has about 1,800 SVG elements and over 300 running animations. Desktop measurements show no slowdown, but a mid-range phone is the real test. Mitigation: pause everything while dragging (done), reduce animation count on low-power devices, respect reduced-motion.
+- **Spanish.** Clock phrasing and the plain wording need a native reviewer.
+- **Provider terms and limits.** See section 4.
+- **Positioning.** Weather is crowded. The bet is that a calm, illustrated, plain-language app is different enough. A short test with real users on the preview link before step 3 would de-risk this cheaply.
+- **Monetisation** is not decided here: one-off price, a small tip jar (as in Go Daisy), or free with a paid tier are all possible. It affects the Open-Meteo plan sizing and the store listing, so decide before step 5.
+
+## 8. Decisions needed from you
+
+1. Name (and permission to check availability).
+2. New repo, as recommended, or a folder in an existing one.
+3. Bundle ID pattern.
+4. Monetisation direction.
+5. Whether to run a short round of real-user feedback on the preview link first.
