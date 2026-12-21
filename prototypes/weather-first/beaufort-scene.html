@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beaufort scene — prototype v2</title>
+<!--
+  PROTOTYPE v2. One small landscape that SHOWS the wind rather than describing it.
+
+  The principle (from the brief): illustrated rather than instrumented, conversational rather than numerical,
+  playful rather than sarcastic, simple by default. So each line of the Beaufort land scale is acted out by
+  the same little cast, and the caption underneath only has to confirm what you can already see:
+
+    F0 smoke rises straight up         a woman strolls by, umbrella used as a walking stick
+    F1 smoke drifts                    smoke leans; scarf lifts
+    F2 leaves rustle                   leaves on the oak shiver
+    F3 leaves and twigs move           flag stands out; the first leaf lets go
+    F4 small branches move             the oak's boughs sway
+    F5 small trees sway                the poplar sways; she puts her umbrella up
+    F6 big branches move, umbrellas    she is hauled sideways by the umbrella
+       are hard work
+    F7 whole trees move, hard to       leaning into it, barely getting anywhere; umbrella inside out
+       walk into
+    F8 twigs snap off trees            twigs fly; umbrella and hat go; she hangs on to her head
+    F9 slates come off roofs           slates fly; gaps in the roof; she is indoors, peering out
+    F10 trees come down                the poplar goes over
+    F11 widespread damage              a bough of the oak hangs broken
+    F12 devastation                    the oak is stripped bare
+
+  Everything is ONE scene whose parameters are read off curves of the real wind speed (params() below), so 17 km/h
+  and 24 km/h look different and the force is only the label. Things that move are CSS animations on transforms.
+  The one exception is the woman's walk across the path: it is a few lines of JS, because her speed has to change
+  smoothly as the wind does (a CSS animation re-phases when its duration changes and she would teleport).
+  No filters on moving parts: the hand-drawn wobble is applied to static layers only.
+-->
+<style>
+  :root { --paper:#faf8f4; --ink:#2a2622; --muted:#7a7268; --green:#3d7a56; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Iowan Old Style", serif; }
+  main { max-width: 460px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 15px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:600 }
+  .card { background:#fff; border:1px solid #e4ded3; border-radius:18px; overflow:hidden; }
+  svg#scene { display:block; width:100%; height:auto; }
+  .readout { padding: 14px 18px 4px; }
+  .force { font-size: 30px; line-height:1.1; margin:0; }
+  .land { font-family: "Bradley Hand","Segoe Print","Chalkboard SE",cursive; font-size: 23px; margin: 6px 0 0; }
+  .sub { color:var(--muted); font-size:14px; margin:4px 0 0; }
+  .controls { padding: 12px 18px 18px; display:grid; gap:12px; }
+  label { font-size:13px; color:var(--muted); display:flex; justify-content:space-between; }
+  input[type=range] { width:100%; accent-color: var(--green); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button, select { font: inherit; font-size:13px; padding:6px 10px; border:1px solid #d8d1c4; background:#fff; border-radius:999px; cursor:pointer; }
+  button:hover { background:#f3efe7; }
+  details { margin-top:14px; font-size:12px; color:var(--muted); }
+  pre { white-space: pre-wrap; margin:6px 0 0; font-size:11px; }
+
+  /* ───────── the scene ───────── */
+  #world { transform-origin: 180px 0; transition: transform .5s ease; }
+  #world.flip { transform: scaleX(-1); }
+
+  .cloud { animation: drift var(--cdur, 90s) linear infinite; animation-delay: var(--cd, 0s); }
+  @keyframes drift { from { transform: translateX(-190px); } to { transform: translateX(430px); } }
+
+  .puff { transform-box: fill-box; transform-origin: center; opacity: 0;
+          animation: puff var(--pdur, 5s) linear infinite;
+          animation-delay: calc(var(--i) * var(--pdur, 5s) / -10); }
+  @keyframes puff {
+    0%   { transform: translate(0,0) scale(.4); opacity: 0; }
+    10%  { opacity: var(--smoke-op, .8); }
+    40%  { transform: translate(calc(var(--sdx) * .12), calc(var(--sdy) * .6)) scale(calc(.4 + (var(--send) - .4) * .4)); }
+    100% { transform: translate(var(--sdx), var(--sdy)) scale(var(--send)); opacity: 0; }
+  }
+
+  /* TREES — three layers of motion, slowest to fastest: the whole tree bends, each bough swings and streams
+     downwind (a rotate plus a shear, so the crown stretches rather than just turning), and the leaves
+     themselves shiver. */
+  .bend { transform-origin: 64px 370px; animation: bend var(--tperiod, 5s) ease-in-out infinite alternate; }
+  @keyframes bend { from { transform: rotate(var(--tree-lo, 0deg)); } to { transform: rotate(var(--tree-hi, 0deg)); } }
+  /* Every branch is a nested group that rotates about its own base. A child inherits its parent's motion and adds its
+     own, scaled by --k (small on the trunk, large on twigs) and phase-lagged by --dl, so a gust travels through the crown. */
+  .sw { animation: sw calc(var(--lperiod, 5s) * var(--pm, 1)) ease-in-out infinite alternate; animation-delay: var(--dl, 0s); }
+  @keyframes sw {
+    from { transform: rotate(calc(var(--leaf-lo, 0deg) * var(--k, 1))); }
+    to   { transform: rotate(calc(var(--leaf-hi, 0deg) * var(--k, 1))); }
+  }
+  .flutter { animation: flutter var(--flperiod, 1s) ease-in-out infinite alternate; animation-delay: var(--fd, 0s); }
+  @keyframes flutter {
+    from { transform: translate(calc(var(--flamp, 0px) * -1), calc(var(--flamp, 0px) * -.4)) rotate(-1.2deg); }
+    to   { transform: translate(var(--flamp, 0px), calc(var(--flamp, 0px) * .5)) rotate(1.2deg); }
+  }
+  .clump { opacity: var(--crown, 1); transition: opacity .8s; }
+  /* leaf clumps strip off one by one as --crown falls: each has its own threshold --th */
+  .lf { opacity: calc((var(--crown, 1) - var(--th, 0)) * 10); transition: opacity .8s; }
+  .bR.broken { animation: snap 1.4s cubic-bezier(.5,0,.9,.5) forwards; }
+  @keyframes snap { to { transform: rotate(78deg); } }
+
+  .fall { transform-origin: 238px 370px; transition: transform 1.5s cubic-bezier(.55,0,.95,.5); }
+  .fall.down { transform: rotate(86deg); }
+  .pop { transform-origin: 238px 370px; animation: pop var(--tperiod, 5s) ease-in-out infinite alternate; animation-delay: -1.3s; }
+  @keyframes pop { from { transform: skewX(var(--pop-lo, 0deg)); } to { transform: skewX(var(--pop-hi, 0deg)); } }
+  .fall.down .pop { animation: none; }
+
+  .flag { transform-origin: 306px 252px; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
+  @keyframes flag { from { transform: rotate(var(--flag-lo, 88deg)); } to { transform: rotate(var(--flag-hi, 88deg)); } }
+  .ripple { transform-box: fill-box; transform-origin: 0 50%; animation: ripple calc(var(--fperiod, 2s) * .55) ease-in-out infinite alternate; }
+  @keyframes ripple { from { transform: skewY(calc(var(--rp, 0deg) * -1)); } to { transform: skewY(var(--rp, 0deg)); } }
+
+  .tuft { transform-origin: 0 0; animation: tuft var(--gperiod, 4s) ease-in-out infinite alternate; animation-delay: var(--gd, 0s); }
+  @keyframes tuft { from { transform: rotate(var(--grass-lo, 0deg)); } to { transform: rotate(var(--grass-hi, 0deg)); } }
+
+  /* things the wind carries */
+  .fly { opacity: 0; animation: fly var(--fdur, 3s) linear infinite; animation-delay: var(--fd, 0s); }
+  @keyframes fly {
+    0%   { transform: translate(var(--x0, -30px), var(--y)) rotate(0deg); opacity: 0; }
+    6%   { opacity: 1; }
+    94%  { opacity: 1; }
+    100% { transform: translate(var(--x1, 420px), calc(var(--y) + var(--dy))) rotate(var(--r)); opacity: 0; }
+  }
+  .once { animation-iteration-count: 1; animation-fill-mode: forwards; animation-timing-function: cubic-bezier(.3,.1,.5,1); animation-duration: 3.4s; }
+
+  /* HER — one cast member, many poses. The pose is data-pose on the svg root. */
+  .lean { transform-origin: 0 0; transform: rotate(var(--lean, 0deg)); animation: gust var(--gwp, 1s) ease-in-out infinite alternate; }
+  @keyframes gust { from { transform: rotate(calc(var(--lean, 0deg) - var(--gw, 0deg))); } to { transform: rotate(calc(var(--lean, 0deg) + var(--gw, 0deg))); } }
+  .leg { transform-origin: 0 -20px; animation: step var(--step, .9s) ease-in-out infinite alternate; }
+  .leg.b { animation-direction: alternate-reverse; }
+  @keyframes step { from { transform: rotate(calc(var(--stride, 14deg) * -1)); } to { transform: rotate(var(--stride, 14deg)); } }
+  .arm-far { transform-origin: 2px -35px; animation: swing var(--step, .9s) ease-in-out infinite alternate; }
+  @keyframes swing { from { transform: rotate(calc(var(--stride, 14deg) * .9)); } to { transform: rotate(calc(var(--stride, 14deg) * -.9)); } }
+  .scarf { transform-origin: 4px -36px; animation: scarf var(--speriod, 1.4s) ease-in-out infinite alternate; }
+  @keyframes scarf { from { transform: rotate(var(--sc-lo, 80deg)); } to { transform: rotate(var(--sc-hi, 80deg)); } }
+  .u { transform-origin: -12px -32px; animation: tug var(--uperiod, 1s) ease-in-out infinite alternate; }
+  @keyframes tug { from { transform: rotate(var(--u-lo, 0deg)); } to { transform: rotate(var(--u-hi, 0deg)); } }
+  .u-closed { animation: none; }
+  .hairtuft { transform-origin: 0 0; }
+
+  /* which parts of her show in which pose */
+  .p { display: none; }
+  svg[data-pose="stroll"]   .p-stroll,
+  svg[data-pose="brolly"]   .p-brolly,
+  svg[data-pose="struggle"] .p-struggle,
+  svg[data-pose="flipped"]  .p-flipped,
+  svg[data-pose="braced"]   .p-braced { display: inline; }
+  svg[data-pose="brolly"] .p-open, svg[data-pose="struggle"] .p-open { display: inline; }
+  svg[data-pose="stroll"] .p-hat, svg[data-pose="brolly"] .p-hat, svg[data-pose="struggle"] .p-hat, svg[data-pose="flipped"] .p-hat { display: inline; }
+  svg[data-pose="braced"] .p-hair { display: inline; }
+  svg[data-pose="struggle"] .arm-far { animation: none; transform: rotate(-100deg); }
+  svg[data-pose="flipped"] .arm-far  { animation: none; transform: rotate(-70deg); }
+  svg[data-pose="braced"] .arm-far   { animation: none; transform: rotate(8deg); }
+  svg[data-pose="flipped"] .leg, svg[data-pose="braced"] .leg { animation-duration: 1.4s; }
+  svg[data-pose="indoors"] #walker { display: none; }
+  /* who is out walking: the same rig either way, only the drawing differs */
+  svg[data-who="panda"] .who-w { display: none !important; }
+  svg:not([data-who="panda"]) .who-p { display: none !important; }
+  svg[data-who="panda"] .hand { fill: #2a2622; }
+
+  .peek { opacity: var(--peek, 0); transition: opacity .5s; }
+  .gap { opacity: var(--roof-gap, 0); transition: opacity .6s; }
+
+  /* WEATHER: a second layer on top of the wind. Rain and snow are skewed by the real wind speed, so a gale
+     drives the rain sideways and a calm lets it fall straight. */
+  .rain { transform: skewX(var(--rskew, 0deg)); transform-origin: 180px 220px; stroke: #8aa9bf; stroke-linecap: round; stroke-width: var(--rw, 1.3px); opacity: .95; }
+  .drop { animation: fall calc(var(--rdur, .7s) * var(--rv, 1)) linear infinite; animation-delay: var(--dl, 0s); }
+  @keyframes fall { from { transform: translateY(-40px); } to { transform: translateY(470px); } }
+  .snow { transform: skewX(var(--sskew, 0deg)); transform-origin: 180px 220px; }
+  .flake { animation: snowfall var(--sdur, 9s) linear infinite; animation-delay: var(--dl, 0s); }
+  @keyframes snowfall { from { transform: translateY(-20px); } to { transform: translateY(460px); } }
+  .flake > g { animation: waft 2.6s ease-in-out infinite alternate; animation-delay: var(--dl, 0s); }
+  @keyframes waft { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+  .ripple-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ring 1.1s ease-out infinite; animation-delay: var(--dl, 0s); }
+  @keyframes ring { 0% { transform: scale(.2); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+  .mist { animation: mist var(--md, 60s) ease-in-out infinite alternate; }
+  @keyframes mist { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+  .flash { opacity: 0; animation: flash 7s linear infinite; }
+  @keyframes flash { 0%, 90% { opacity: 0; } 91% { opacity: .9; } 92% { opacity: .1; } 93% { opacity: .75; } 96%, 100% { opacity: 0; } }
+
+  body.reduce *, body.reduce { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation-play-state: paused !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Beaufort scene · prototype v2</h1>
+  <div class="card">
+    <svg id="scene" viewBox="0 0 360 440" role="img" aria-labelledby="alt" data-pose="stroll">
+      <title id="alt">A small landscape that shows the wind: smoke from a chimney, trees, a flag, long grass and a woman with an umbrella.</title>
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--sky-top)"/>
+          <stop offset="1" style="stop-color:var(--sky-bot)"/>
+        </linearGradient>
+        <!-- hand-drawn wobble: STATIC layers only -->
+        <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <linearGradient id="fogv" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--fogc);stop-opacity:0"/><stop offset=".45" style="stop-color:var(--fogc);stop-opacity:.85"/><stop offset="1" style="stop-color:var(--fogc);stop-opacity:.95"/>
+        </linearGradient>
+        <radialGradient id="fogblob"><stop offset="0" style="stop-color:var(--fogc);stop-opacity:.9"/><stop offset="1" style="stop-color:var(--fogc);stop-opacity:0"/></radialGradient>
+        <linearGradient id="ceil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ceilc);stop-opacity:.95"/><stop offset="1" style="stop-color:var(--ceilc);stop-opacity:0"/></linearGradient>
+        <path id="leafshape" d="M0 0 Q5 -5 11 0 Q5 5 0 0Z" stroke="#2a2622" stroke-width="1"/>
+      </defs>
+
+      <g id="world">
+        <rect width="360" height="440" fill="url(#sky)"/>
+
+        <rect width="360" height="190" fill="url(#ceil)" style="opacity:var(--cover,0)"/>
+        <g style="opacity:var(--sun,1)">
+          <circle cx="272" cy="78" r="38" fill="#fff3c4" opacity=".55"/>
+          <circle cx="272" cy="78" r="24" fill="#f7d774" stroke="#2a2622" stroke-width="2"/>
+        </g>
+
+        <g class="cloud" style="--cd:-30s; opacity:var(--c1,1)"><g transform="translate(0,64)"><path d="M10 40 q0-22 24-22 q8-16 30-10 q22-8 30 14 q22 2 20 22 z" fill="var(--cloud)" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/></g></g>
+        <g class="cloud" style="--cd:-62s; opacity:var(--c2,0)"><g transform="translate(0,118) scale(.8)"><path d="M10 40 q0-22 24-22 q8-16 30-10 q22-8 30 14 q22 2 20 22 z" fill="var(--cloud)" stroke="#2a2622" stroke-width="2.4" stroke-linejoin="round"/></g></g>
+        <g class="cloud" style="--cd:-10s; opacity:var(--c3,0)"><g transform="translate(0,30) scale(1.2)"><path d="M10 40 q0-22 24-22 q8-16 30-10 q22-8 30 14 q22 2 20 22 z" fill="var(--cloud)" stroke="#2a2622" stroke-width="1.7" stroke-linejoin="round"/></g></g>
+        <g class="cloud" style="--cd:-45s; opacity:var(--c4,0)"><g transform="translate(0,150) scale(1.1)"><path d="M10 40 q0-22 24-22 q8-16 30-10 q22-8 30 14 q22 2 20 22 z" fill="var(--cloud)" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/></g></g>
+
+        <g filter="url(#rough)">
+          <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 440 L0 440Z" fill="#9fc3a2" stroke="#2a2622" stroke-width="2"/>
+          <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 440 L0 440Z" fill="#b9d5a8" stroke="#2a2622" stroke-width="2"/>
+          <path d="M0 290 C50 250 100 262 150 282 C200 300 250 246 360 276 L360 440 L0 440Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .7)"/>
+          <path d="M0 330 C70 304 140 322 200 326 C260 330 310 312 360 322 L360 440 L0 440Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .75)"/>
+          <!-- cottage -->
+          <rect x="118" y="304" width="96" height="62" fill="#efe3cf" stroke="#2a2622" stroke-width="2.4"/>
+          <path d="M108 306 L166 262 L224 306 Z" fill="#b4553a" stroke="#2a2622" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M120 297 H212 M131 289 H201 M142 281 H190 M153 273 H179" stroke="#7d3724" stroke-width="1.4" fill="none"/>
+          <rect x="190" y="268" width="14" height="30" fill="#c9b79a" stroke="#2a2622" stroke-width="2.2"/>
+          <rect x="187" y="264" width="20" height="6" fill="#a89677" stroke="#2a2622" stroke-width="2"/>
+          <rect x="132" y="322" width="22" height="22" fill="#f6d98a" stroke="#2a2622" stroke-width="2"/>
+          <rect x="172" y="330" width="22" height="36" fill="#7a5a3c" stroke="#2a2622" stroke-width="2"/>
+        </g>
+        <!-- snow settled on ridge lines and roof -->
+        <g style="opacity:var(--snowc,0)" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M116 303 L166 266 L216 303" stroke-width="7"/>
+        </g>
+        <!-- distant fog: hides the hills and cottage, leaves the trees in front -->
+        <g style="opacity:calc(var(--fog,0) * .95)">
+          <rect y="200" width="360" height="240" fill="url(#fogv)"/>
+          <g class="mist" style="--md:70s"><ellipse cx="120" cy="275" rx="170" ry="26" fill="url(#fogblob)"/></g>
+          <g class="mist" style="--md:90s;animation-direction:alternate-reverse"><ellipse cx="260" cy="315" rx="170" ry="24" fill="url(#fogblob)"/></g>
+        </g>
+        <!-- slates missing from the roof (F9+) -->
+        <g class="gap" fill="#2f2926">
+          <path d="M141 292 l12 0 l-2 6 l-12 0z"/><path d="M168 280 l11 0 l-2 6 l-11 0z"/><path d="M183 291 l12 0 l-2 6 l-12 0z"/><path d="M155 272 l9 0 l-1.5 5 l-9 0z"/>
+        </g>
+        <!-- window: the cat's day off. At F9+ someone is in there, peering out with a mug. -->
+        <path d="M143 322 v22 M132 333 h22" stroke="#2a2622" stroke-width="1.6" fill="none"/>
+        <g class="peek">
+          <g class="who-w">
+          <circle cx="143" cy="337" r="6.2" fill="#f2cfa6" stroke="#2a2622" stroke-width="1.5"/>
+          <path d="M139.8 333 q1.6 -2.3 3.2 0 M143.6 333 q1.6 -2.3 3.2 0" stroke="#2a2622" stroke-width="1.1" fill="none"/>
+          <circle cx="141.4" cy="335.6" r="1.1" fill="#2a2622"/><circle cx="145.6" cy="335.6" r="1.1" fill="#2a2622"/>
+          <ellipse cx="143.5" cy="340" rx="1.5" ry="1.9" fill="#2a2622"/>
+          </g>
+          <g class="who-p"><circle cx="139" cy="332.6" r="2.5" fill="#2a2622"/><circle cx="147.4" cy="332.6" r="2.5" fill="#2a2622"/>
+            <circle cx="143" cy="337" r="6.2" fill="#fff" stroke="#2a2622" stroke-width="1.5"/>
+            <ellipse cx="140.6" cy="336" rx="1.8" ry="2.3" transform="rotate(24 140.6 336)" fill="#2a2622"/><ellipse cx="145.4" cy="336" rx="1.8" ry="2.3" transform="rotate(-24 145.4 336)" fill="#2a2622"/>
+            <circle cx="140.4" cy="335.6" r=".6" fill="#fff"/><circle cx="145.6" cy="335.6" r=".6" fill="#fff"/>
+            <ellipse cx="143" cy="339.8" rx="1.5" ry="1.1" fill="#2a2622"/></g>
+          <path d="M148 342 h6 v5 q-3 2 -6 0z" fill="#fff" stroke="#2a2622" stroke-width="1.2"/>
+        </g>
+        <path d="M132 322 h22 v22 h-22z" fill="none" stroke="#2a2622" stroke-width="2"/>
+
+        <!-- smoke -->
+        <g id="smoke" fill="var(--smoke)">
+          <circle class="puff" style="--i:0" cx="197" cy="262" r="9"/><circle class="puff" style="--i:1" cx="197" cy="262" r="7"/>
+          <circle class="puff" style="--i:2" cx="197" cy="262" r="9"/><circle class="puff" style="--i:3" cx="197" cy="262" r="7"/>
+          <circle class="puff" style="--i:4" cx="197" cy="262" r="9"/><circle class="puff" style="--i:5" cx="197" cy="262" r="7"/>
+          <circle class="puff" style="--i:6" cx="197" cy="262" r="9"/><circle class="puff" style="--i:7" cx="197" cy="262" r="7"/>
+          <circle class="puff" style="--i:8" cx="197" cy="262" r="9"/><circle class="puff" style="--i:9" cx="197" cy="262" r="7"/>
+        </g>
+
+        <!-- the oak: built in JS so every clump is its own lumpy shape -->
+        <g transform="translate(-4 0)"><g class="bend" id="oak"></g></g>
+        <!-- the poplar: a different tree, not a smaller copy. Goes over at F10. -->
+        <g class="fall" id="fall"><g class="pop" id="poplar"></g></g>
+
+        <!-- flag -->
+        <line x1="306" y1="366" x2="306" y2="248" stroke="#2a2622" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="306" cy="246" r="3.4" fill="#2a2622"/>
+        <g class="flag"><g transform="translate(306 252) scale(.68)"><g class="ripple">
+          <path d="M0 0 Q18 -5 36 2 T70 3 L66 21 Q48 27 30 20 T0 24 Z" fill="#c58a1a" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
+        </g></g></g>
+
+        <g style="opacity:calc(var(--fog,0) * .55)">
+          <rect y="250" width="360" height="190" fill="url(#fogv)"/>
+          <g class="mist" style="--md:55s;animation-direction:alternate-reverse"><ellipse cx="170" cy="340" rx="190" ry="22" fill="url(#fogblob)"/></g>
+        </g>
+        <!-- foreground: path, ground, grass -->
+        <g filter="url(#rough)">
+          <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 440 L0 440Z" fill="#a9c79a" stroke="#2a2622" stroke-width="2"/>
+          <path d="M0 372 C80 362 160 376 240 368 C300 362 330 370 360 366 L360 440 L0 440Z" fill="#fff" style="opacity:calc(var(--snowc,0) * .8)"/>
+          <path d="M-10 407 Q110 394 215 403 T380 399 L380 421 Q220 427 120 419 T-10 426Z" fill="#e8dcc3" stroke="#2a2622" stroke-width="1.6"/>
+        </g>
+        <g id="ripples"></g>
+        <g id="grass" stroke="#3f7a52" stroke-width="2.4" stroke-linecap="round" fill="none"></g>
+
+        <!-- HER. Facing left, into the wind; feet at the origin. Drawn at the path. -->
+        <g id="walker" transform="translate(300 413)">
+          <g class="lean" id="lean">
+            <g class="arm-far"><path d="M2 -35 L9 -26" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M2 -35 L9 -26" class="who-w" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><circle class="hand" cx="9.4" cy="-25.4" r="2.2" fill="#f2cfa6" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="leg b"><path d="M2 -20 L2 -2" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M2 -20 L2 -2" class="who-w" stroke="#4a4540" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="-1" cy="0" rx="5" ry="2.4" fill="#3a2f2a" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="leg f"><path d="M-2 -20 L-2 -2" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M-2 -20 L-2 -2" class="who-w" stroke="#4a4540" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="-5" cy="0" rx="5" ry="2.4" fill="#3a2f2a" stroke="#2a2622" stroke-width="1"/></g>
+            <path class="who-w" d="M-8 -36 Q-10 -25 -9 -17 L9 -17 Q10 -26 6 -36 Z" fill="#c8553d" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
+            <ellipse class="who-p" cx="0" cy="-23" rx="11.5" ry="13" fill="#fff" stroke="#2a2622" stroke-width="2"/>
+            <path class="who-p" d="M-11 -29 Q0 -37 11 -29 Q8 -24 0 -24 Q-8 -24 -11 -29Z" fill="#2a2622"/>
+            <g class="scarf"><path d="M4 -37 Q18 -40 33 -35 L32 -30 Q18 -33 3 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/></g>
+            <path d="M-6 -38 Q0 -41 6 -38 L6 -33 Q0 -35 -6 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle class="who-w" cx="0" cy="-46" r="7.2" fill="#f2cfa6" stroke="#2a2622" stroke-width="1.8"/>
+            <g class="who-w"><circle cx="-3.4" cy="-45" r="1.4" fill="#2a2622"/><path d="M-5.6 -42.4 q2.2 1.6 4.4 0" stroke="#2a2622" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
+            <g class="p p-hat who-w"><path d="M-7.6 -49 Q0 -62 7.6 -49 Z" fill="#3b7f8c" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/><rect x="-8.2" y="-50.4" width="16.4" height="3.6" rx="1.6" fill="#2f6670" stroke="#2a2622" stroke-width="1.4"/><circle cx="0" cy="-56.2" r="2.6" fill="#e3a92b" stroke="#2a2622" stroke-width="1.2"/></g>
+            <g class="p p-hair who-w"><path d="M2 -52 q9 -5 17 -1 M4 -49 q10 -2 16 3 M5 -47 q8 2 14 7" stroke="#6a4a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-7 -49 Q0 -56 7 -49" stroke="#6a4a2c" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+
+            <g class="who-p">
+              <circle cx="-11.5" cy="-50" r="3.8" fill="#2a2622"/><circle cx="9.5" cy="-50" r="3.8" fill="#2a2622"/>
+              <circle cx="-1" cy="-44" r="10.5" fill="#fff" stroke="#2a2622" stroke-width="2"/>
+              <ellipse cx="-6.2" cy="-45" rx="2.9" ry="3.9" transform="rotate(24 -6.2 -45)" fill="#2a2622"/><ellipse cx="4.2" cy="-45" rx="2.9" ry="3.9" transform="rotate(-24 4.2 -45)" fill="#2a2622"/>
+              <ellipse cx="-1" cy="-40" rx="2.5" ry="1.7" fill="#2a2622"/>
+              <path d="M-1 -38.4 v1.4 M-4 -36.4 q1.5 1.8 3 0 q1.5 1.8 3 0" stroke="#2a2622" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+            </g>
+            <g class="who-p"><circle cx="-6.2" cy="-45.4" r=".95" fill="#fff"/><circle cx="4.2" cy="-45.4" r=".95" fill="#fff"/></g>
+            <g class="p p-hat who-p"><path d="M-7.4 -53 Q-1 -67 6 -53 Z" fill="#3b7f8c" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/><rect x="-8" y="-54.4" width="14.8" height="3.6" rx="1.6" fill="#2f6670" stroke="#2a2622" stroke-width="1.4"/><circle cx="-1" cy="-61.4" r="2.6" fill="#e3a92b" stroke="#2a2622" stroke-width="1.2"/></g>
+            <g class="p p-hair who-p"><path d="M2 -53 q8 -5 16 -1 M4 -50 q9 -2 15 3" stroke="#2a2622" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+
+            <!-- near arm and what is in the hand, by pose -->
+            <g class="p p-stroll"><path class="who-w" d="M-4 -35 L-11 -26" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path class="who-p" d="M-9.5 -30 L-11 -26.5" stroke="#2a2622" stroke-width="7" stroke-linecap="round"/><path d="M-4 -35 L-11 -26" class="who-w" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/>
+              <g class="u u-closed"><path d="M-11.5 -27 L-12.5 0" stroke="#2a2622" stroke-width="3.6" stroke-linecap="round"/><path d="M-11.5 -27 L-12.5 0" stroke="#3b7f8c" stroke-width="1.8" stroke-linecap="round"/><path d="M-11.5 -27 q-5 0 -5 4" stroke="#2a2622" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+              <circle class="hand" cx="-11" cy="-26" r="2.4" fill="#f2cfa6" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="p p-brolly p-struggle p-flipped"><path class="who-w" d="M-4 -35 L-12 -32" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path class="who-p" d="M-9.5 -30 L-12 -31.5" stroke="#2a2622" stroke-width="7" stroke-linecap="round"/><path d="M-4 -35 L-12 -32" class="who-w" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/></g>
+            <g class="p p-braced who-w"><path d="M-4 -35 L-9 -46" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M-4 -35 L-9 -46" class="who-w" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><circle class="hand" cx="-8.6" cy="-47.4" r="2.4" fill="#f2cfa6" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="p p-braced who-p"><path d="M-8 -31 Q-23 -40 -10 -55" stroke="#2a2622" stroke-width="6.5" fill="none" stroke-linecap="round"/><circle cx="-9" cy="-55.6" r="3.2" fill="#2a2622"/></g>
+            <!-- umbrella: open (F5–6), then inside out (F7) -->
+            <g class="u p p-open"><path d="M-12 -24 L-12 -68" stroke="#2a2622" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M-33 -68 Q-12 -96 9 -68 Q-1.5 -73 -12 -68 Q-22.5 -73 -33 -68Z" fill="#3b7f8c" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M-12 -68 L-12 -88 M-12 -68 L-26 -82 M-12 -68 L2 -82" stroke="#2f6670" stroke-width="1.2" fill="none"/>
+              <circle class="hand" cx="-12" cy="-31.5" r="2.4" fill="#f2cfa6" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="u p p-flipped"><path d="M-12 -24 L-12 -66" stroke="#2a2622" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M-36 -82 Q-12 -52 12 -82 Q-12 -68 -36 -82Z" fill="#3b7f8c" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M-12 -62 L-36 -84 M-12 -62 L12 -84 M-12 -62 L-12 -76" stroke="#2a2622" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <circle class="hand" cx="-12" cy="-31.5" r="2.4" fill="#f2cfa6" stroke="#2a2622" stroke-width="1"/></g>
+          </g>
+        </g>
+
+        <g id="flyers"></g>
+        <g id="precip"><g class="rain" id="rainG"></g><g class="snow" id="snowG"></g></g>
+        <g id="lightning" style="display:none"><g class="flash"><rect width="360" height="440" fill="#fff"/><path d="M290 0 L272 82 L292 82 L262 176 L300 92 L280 92 L304 0Z" fill="#fff8c8" stroke="#2a2622" stroke-width="1.2"/></g></g>
+      </g>
+    </svg>
+
+    <div class="readout">
+      <p class="force" id="force">Force 0 · Calm</p>
+      <p class="land" id="land">smoke rises straight up</p>
+      <p class="sub" id="sub">0 km/h from the W</p>
+    </div>
+
+    <div class="controls">
+      <div>
+        <label><span>Wind speed</span><span id="kmhLabel">0 km/h</span></label>
+        <input id="kmh" type="range" min="0" max="130" step="0.5" value="0">
+      </div>
+      <div>
+        <label><span>Blowing from</span><span id="dirLabel">W (270°)</span></label>
+        <input id="dir" type="range" min="0" max="359" step="1" value="270">
+      </div>
+      <div class="row" id="jumps"></div>
+      <div class="row" id="wxrow"></div>
+      <div>
+        <label><span>Cloud</span><span id="wxCoverL">0%</span></label><input id="wxCover" type="range" min="0" max="100" value="0">
+        <label><span>Rain</span><span id="wxRainL">0%</span></label><input id="wxRain" type="range" min="0" max="100" value="0">
+        <label><span>Snow</span><span id="wxSnowL">0%</span></label><input id="wxSnow" type="range" min="0" max="100" value="0">
+        <label><span>Fog</span><span id="wxFogL">0%</span></label><input id="wxFog" type="range" min="0" max="100" value="0">
+        <label style="justify-content:flex-start;gap:6px;margin-top:6px"><input id="wxThunder" type="checkbox"> thunder</label>
+      </div>
+      <div class="row">
+        <button id="ramp">▶ Ramp 0 → 12</button>
+        <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option></select>
+        <select id="lang"><option value="en">English</option><option value="es">Español</option></select>
+        <label style="gap:6px;align-items:center"><input id="reduce" type="checkbox"> reduce motion</label>
+      </div>
+      <details><summary>What the scene is being told</summary><pre id="debug"></pre></details>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ───────── weather state: a second axis, independent of the wind ───────── */
+const WX = { cover: 0, rain: 0, snow: 0, fog: 0, thunder: false };
+const wxCover = () => Math.min(1, Math.max(WX.cover, WX.rain * .9 + (WX.rain > 0 ? .1 : 0), WX.snow * .8 + (WX.snow > 0 ? .1 : 0), WX.fog * .5, WX.thunder ? 1 : 0));
+const WXNAME = {
+  en: { clear: '', cloudy: 'cloudy', drizzle: 'drizzle', rain: 'rain', downpour: 'heavy rain', snow: 'snow', sleet: 'sleet', thunder: 'thunderstorm', fog: 'fog' },
+  es: { clear: '', cloudy: 'nublado', drizzle: 'llovizna', rain: 'lluvia', downpour: 'lluvia fuerte', snow: 'nieve', sleet: 'aguanieve', thunder: 'tormenta', fog: 'niebla' },
+};
+function wxKind() {
+  if (WX.thunder) return 'thunder';
+  if (WX.rain > .2 && WX.snow > .2) return 'sleet';
+  if (WX.rain > .7) return 'downpour';
+  if (WX.rain > .4) return 'rain';
+  if (WX.rain > .05) return 'drizzle';
+  if (WX.snow > .05) return 'snow';
+  if (WX.fog > .2) return 'fog';
+  if (wxCover() > .5) return 'cloudy';
+  return 'clear';
+}
+
+/* ───────── the language of the scale (same strings the app already ships) ───────── */
+const NAMES = {
+  en: ['Calm','Light air','Light breeze','Gentle breeze','Moderate breeze','Fresh breeze','Strong breeze','Near gale','Gale','Strong gale','Storm','Violent storm','Hurricane'],
+  es: ['Calma','Ventolina','Brisa muy débil','Brisa débil','Brisa moderada','Brisa fresca','Brisa fuerte','Viento fuerte','Temporal','Temporal fuerte','Temporal duro','Temporal muy duro','Huracán'],
+};
+const LAND = {
+  en: ['smoke rises straight up','smoke drifts','leaves rustle','leaves and twigs move','small branches move','small trees sway','big branches move, umbrellas are hard work','whole trees move, hard to walk into','twigs snap off trees','slates come off roofs','trees come down','widespread damage','devastation'],
+  es: ['el humo sube recto','el humo se inclina','las hojas susurran','se mueven hojas y ramitas','se mueven las ramas pequeñas','se mecen los árboles pequeños','se mueven las ramas grandes, el paraguas cuesta','se mueven árboles enteros, cuesta andar contra el viento','se rompen ramitas de los árboles','vuelan las tejas','caen árboles','daños generalizados','devastación'],
+};
+const COMPASS = { en: ['N','NE','E','SE','S','SW','W','NW'], es: ['N','NE','E','SE','S','SO','O','NO'] };
+
+/* ───────── Beaufort, from km/h ───────── */
+const LOWER = [0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
+const force = (k) => LOWER.filter((t, i) => i > 0 && k >= t).length;
+
+/** Piecewise-linear read of a 13-value curve (one value per force's lower bound), continuous in km/h. */
+function curve(kmh, ys) {
+  const k = Math.max(0, Math.min(kmh, 130));
+  for (let i = LOWER.length - 1; i >= 0; i--) {
+    if (k >= LOWER[i]) {
+      const next = i === LOWER.length - 1 ? 135 : LOWER[i + 1];
+      const y1 = i === LOWER.length - 1 ? ys[i] : ys[i + 1];
+      return ys[i] + (y1 - ys[i]) * ((k - LOWER[i]) / (next - LOWER[i]));
+    }
+  }
+  return ys[0];
+}
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+
+/* Curves. Index = force. READ THEM BY EYE AND TUNE THEM: this is the whole art direction. */
+const C = {
+  leafAmp:    [0, .3, 1.8, 3.4, 5, 6.5, 8, 9.5, 11, 12, 13, 14, 15],         // deg, bough swing
+  leafBias:   [0, .1, .6, 1.5, 2.6, 4, 5.6, 7.2, 9, 10.5, 12, 13, 14],        // deg, downwind lean of a bough
+  treeBend:   [0, 0, 0, .1, .5, 1.1, 2.4, 3.8, 5.5, 8, 12, 15, 19],          // deg, whole oak
+  treeAmp:    [0, 0, 0, .15, .4, .8, 1.5, 2.1, 2.7, 3.3, 3.9, 4.4, 5],
+  popBend:    [0, 0, .2, .8, 2, 4, 7.5, 11, 15, 20, 26, 30, 34],             // deg of SHEAR, the poplar bends like a reed
+  popAmp:     [0, 0, .15, .5, 1.1, 2.2, 3.2, 4.2, 5, 5.8, 6.4, 7, 7.5],
+  flAmp:      [0, 0, .5, 1, 1.5, 1.9, 2.3, 2.6, 2.9, 3.2, 3.4, 3.6, 3.8],    // px, leaf shiver
+  smokeLen:   [124, 120, 104, 84, 64, 50, 42, 36, 31, 27, 24, 22, 20],
+  smokeAngle: [0, 9, 24, 40, 54, 64, 71, 77, 81, 84, 86, 87, 88],
+  smokeOp:    [.95, .92, .88, .82, .74, .66, .58, .5, .42, .36, .3, .3, .3],
+  smokeEnd:   [1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.4, 3.4],
+  flagDroop:  [88, 72, 46, 22, 8, 0, 0, 0, 0, 0, 0, 0, 0],
+  flagAmp:    [0, 2, 4, 6, 8, 9, 10, 11, 12, 12, 13, 13, 14],
+  ripple:     [0, 1, 2.5, 4.5, 6.5, 8.5, 10, 12, 14, 16, 18, 18, 18],
+  grassLean:  [0, .5, 2, 5, 9, 13, 17, 21, 25, 29, 32, 34, 36],
+  grassAmp:   [0, .5, 1.6, 3, 4.5, 6, 7.5, 9, 10.5, 12, 13, 14, 15],
+  dark:       [0, 0, .05, .1, .2, .32, .46, .6, .74, .85, .92, .96, 1],
+  /* her */
+  walk:       [15, 14, 13, 12, 10, 8, 5, 1.6, .2, 0, 0, 0, 0],               // units/s, she is going nowhere by F7
+  lean:       [0, 0, 0, 1, 2.5, 5, 11, 20, 29, 0, 0, 0, 0],                  // deg, into the wind (negative = left)
+  gust:       [0, 0, 0, .3, .6, 1.3, 3.6, 2.6, 3, 0, 0, 0, 0],               // deg wobble
+  stride:     [16, 16, 16, 15, 13, 11, 8, 4, 2, 0, 0, 0, 0],
+  scarfDroop: [80, 70, 50, 30, 14, 4, 0, 0, 0, 0, 0, 0, 0],
+  scarfAmp:   [0, 3, 5, 8, 10, 12, 14, 16, 18, 18, 18, 18, 18],
+  crown:      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, .88, .5, .12],                  // how much of the oak's foliage is left
+};
+/* Periods are QUANTISED to the force (a CSS animation re-phases when its duration changes, so a continuous
+   period would stutter while the speed is moving; 13 steps are 12 small hiccups across a whole ramp). */
+const P = {
+  leaf:  [6, 5, 4, 3.2, 2.6, 2.1, 1.7, 1.4, 1.15, .95, .8, .7, .6],
+  tree:  [7, 6, 5, 4.2, 3.4, 2.8, 2.3, 1.9, 1.6, 1.3, 1.1, .95, .85],
+  shiv:  [1.2, 1, .7, .5, .38, .3, .26, .22, .2, .18, .16, .15, .14],
+  smoke: [6.5, 6, 5.2, 4.2, 3.4, 2.8, 2.3, 1.9, 1.6, 1.4, 1.2, 1.1, 1],
+  flag:  [3, 2.4, 1.6, 1.0, .65, .45, .34, .28, .24, .21, .19, .17, .16],
+  grass: [6, 5, 3.6, 2.7, 2.0, 1.5, 1.15, .95, .78, .65, .55, .48, .42],
+  step:  [.95, .95, .92, .88, .84, .8, .76, .9, 1.1, 1, 1, 1, 1],
+  scarf: [2.4, 1.8, 1.2, .8, .55, .4, .3, .25, .22, .2, .2, .2, .2],
+  gust:  [1, 1, 1, 1.2, 1, .8, .6, .45, .4, 1, 1, 1, 1],
+};
+
+/** Her pose, by force. This is the whole story of the umbrella. */
+const POSE = ['stroll','stroll','stroll','stroll','stroll','brolly','struggle','flipped','braced','indoors','indoors','indoors','indoors'];
+
+function params(kmh) {
+  const f = force(kmh);
+  const d = curve(kmh, C.dark);
+  const ang = curve(kmh, C.smokeAngle) * Math.PI / 180;
+  const len = curve(kmh, C.smokeLen);
+  const bias = curve(kmh, C.leafBias), amp = curve(kmh, C.leafAmp);
+  const tb = curve(kmh, C.treeBend), ta = curve(kmh, C.treeAmp);
+  const pb = curve(kmh, C.popBend), pa = curve(kmh, C.popAmp);
+  const fd = curve(kmh, C.flagDroop), fa = curve(kmh, C.flagAmp);
+  const gl = curve(kmh, C.grassLean), ga = curve(kmh, C.grassAmp);
+  const speed = 3 + kmh * 0.9;
+  const cov = wxCover();
+  const dd = Math.max(d, Math.min(.9, WX.rain * .6 + (WX.thunder ? .25 : 0) + cov * .12));      // rain darkens the sky like wind does
+  const lg = Math.min(1, WX.snow * .8 + WX.fog * .75) * (1 - WX.rain * .5);                    // snow and fog turn it pale grey instead
+  const sky = [mix(mix([188, 217, 234], [74, 89, 99], dd), [199, 205, 209], lg), mix(mix([234, 241, 236], [138, 151, 156], dd), [228, 231, 232], lg)];
+  const cloud = mix([255, 255, 255], [128, 138, 144], dd);
+  const smoke = mix([188, 194, 197], [118, 124, 129], d);
+  const wet = WX.rain >= .15;                                          // wet and not too windy: the umbrella goes up
+  const pose = wet && POSE[f] === 'stroll' ? 'brolly' : POSE[f];
+  /* her umbrella: tilt range per pose (deg, positive = downwind) */
+  const u = pose === 'brolly' ? (f < 5 ? [1, 3, 3] : [6, 16, 1.4]) : pose === 'struggle' ? [-6, 44, .38] : pose === 'flipped' ? [10, 38, .3] : [0, 0, 1];
+  return {
+    force: f, pose,
+    walk: curve(kmh, C.walk),
+    vars: {
+      '--sky-top': hex(sky[0]), '--sky-bot': hex(sky[1]), '--cloud': hex(cloud), '--smoke': hex(smoke),
+      '--sun': ((1 - clamp01((kmh - 6) / 40)) * (1 - cov)).toFixed(2),
+      '--c1': '1', '--c2': Math.max(clamp01((kmh - 8) / 14), cov).toFixed(2), '--c3': Math.max(clamp01((kmh - 24) / 16), cov * .9).toFixed(2), '--c4': Math.max(clamp01((kmh - 40) / 18), cov * .8).toFixed(2),
+      '--cdur': ((360 + 190) / speed).toFixed(1) + 's',
+      '--sdx': (len * Math.sin(ang)).toFixed(1) + 'px', '--sdy': (-len * Math.cos(ang)).toFixed(1) + 'px',
+      '--send': curve(kmh, C.smokeEnd).toFixed(2), '--smoke-op': curve(kmh, C.smokeOp).toFixed(2), '--pdur': P.smoke[f] + 's',
+      '--leaf-lo': (bias - amp).toFixed(2) + 'deg', '--leaf-hi': (bias + amp).toFixed(2) + 'deg', '--lperiod': P.leaf[f] + 's',
+      '--tree-lo': (tb - ta).toFixed(2) + 'deg', '--tree-hi': (tb + ta).toFixed(2) + 'deg', '--tperiod': P.tree[f] + 's',
+      '--pop-lo': (-(pb - pa) * .6).toFixed(2) + 'deg', '--pop-hi': (-(pb + pa) * .6).toFixed(2) + 'deg',
+      '--flamp': curve(kmh, C.flAmp).toFixed(2) + 'px', '--flperiod': P.shiv[f] + 's',
+      '--crown': curve(kmh, C.crown).toFixed(2),
+      '--flag-lo': (fd - fa * 0.6).toFixed(1) + 'deg', '--flag-hi': (fd + fa).toFixed(1) + 'deg', '--fperiod': P.flag[f] + 's', '--rp': curve(kmh, C.ripple).toFixed(1) + 'deg',
+      '--grass-lo': (gl - ga).toFixed(2) + 'deg', '--grass-hi': (gl + ga).toFixed(2) + 'deg', '--gperiod': P.grass[f] + 's',
+      '--fdur': Math.max(1.1, Math.min(6, 340 / (kmh * 3.2 + 1))).toFixed(2) + 's',
+      /* her */
+      '--lean': (-curve(kmh, C.lean)).toFixed(1) + 'deg', '--gw': curve(kmh, C.gust).toFixed(1) + 'deg', '--gwp': P.gust[f] + 's',
+      '--stride': curve(kmh, C.stride).toFixed(1) + 'deg', '--step': P.step[f] + 's',
+      '--sc-lo': (curve(kmh, C.scarfDroop) - curve(kmh, C.scarfAmp) * .6).toFixed(1) + 'deg',
+      '--sc-hi': (curve(kmh, C.scarfDroop) + curve(kmh, C.scarfAmp)).toFixed(1) + 'deg', '--speriod': P.scarf[f] + 's',
+      '--u-lo': u[0] + 'deg', '--u-hi': u[1] + 'deg', '--uperiod': u[2] + 's',
+      '--cover': cov.toFixed(2), '--ceilc': hex(mix([210, 216, 220], [96, 106, 114], dd)), '--fogc': hex(mix(mix([222, 228, 230], [150, 160, 166], dd), [232, 234, 234], lg * .6)), '--fog': WX.fog.toFixed(2),
+      '--snowc': Math.min(1, WX.snow * 1.5).toFixed(2),
+      '--rskew': Math.min(58, Math.atan(kmh / 32) * 180 / Math.PI).toFixed(1) + 'deg', '--sskew': Math.min(66, Math.atan(kmh / 14) * 180 / Math.PI).toFixed(1) + 'deg',
+      '--rdur': (WX.rain > .66 ? .5 : WX.rain > .33 ? .62 : .8) + 's', '--rw': (1 + WX.rain * 1.3).toFixed(2) + 'px',
+      '--sdur': (WX.snow > .5 ? 7 : 10) + 's',
+      '--peek': kmh >= 75 ? '1' : '0',
+      '--roof-gap': kmh < 75 ? '0' : '1',
+    },
+    leaves: kmh < 12 ? 0 : Math.round(Math.min(14, 1 + (kmh - 12) / 3.4)),
+    twigs: kmh < 62 ? 0 : Math.round(Math.min(8, 1 + (kmh - 62) / 7)),
+    slates: kmh < 75 ? 0 : Math.round(Math.min(6, 1 + (kmh - 75) / 10)),
+    poplarDown: kmh >= 89,
+    boughBroken: kmh >= 103,
+  };
+}
+
+/* ───────── drawing helpers ───────── */
+const svgNS = 'http://www.w3.org/2000/svg';
+const INK = '#2a2622';
+const el = (n, a = {}, parent) => { const e = document.createElementNS(svgNS, n); for (const k in a) e.setAttribute(k, a[k]); parent && parent.appendChild(e); return e; };
+const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const rnd = seeded(7);
+
+/** A lumpy, scalloped leaf mass: points round an ellipse, each edge pushed outward into a bump. */
+function blobPath(cx, cy, rx, ry, n, jit, r) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (r() - .5) * .35, k = 1 + (r() - .5) * jit;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n];
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    const ox = mx - cx, oy = my - cy, len = Math.hypot(ox, oy) || 1, push = Math.min(rx, ry) * .34;
+    d += ` Q${(mx + ox / len * push).toFixed(1)} ${(my + oy / len * push).toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+function clump(parent, cx, cy, rx, ry, cols, r) {
+  const g = el('g', { class: 'clump' }, parent);
+  el('path', { d: blobPath(cx, cy, rx, ry, 9, .3, r), fill: cols[0], stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, g);
+  el('path', { d: blobPath(cx - rx * .2, cy - ry * .25, rx * .6, ry * .52, 7, .3, r), fill: cols[1], opacity: .9 }, g);
+  const f = el('g', { class: 'flutter', style: `--fd:${(-r() * 2).toFixed(2)}s` }, g);
+  for (let i = 0; i < 11; i++) {
+    const a = r() * Math.PI * 2, dd = Math.sqrt(r()), x = cx + Math.cos(a) * rx * .72 * dd, y = cy + Math.sin(a) * ry * .72 * dd;
+    el('path', { d: `M${x.toFixed(1)} ${y.toFixed(1)} q3 -3.6 6.6 0`, stroke: cols[2], 'stroke-width': 1.5, fill: 'none', 'stroke-linecap': 'round' }, f);
+  }
+  return g;
+}
+/** A stroke with an ink edge: the cheap way to get an outlined branch. */
+function limb(parent, d, w, col) {
+  el('path', { d, stroke: INK, 'stroke-width': w + 4, fill: 'none', 'stroke-linecap': 'round' }, parent);
+  el('path', { d, stroke: col, 'stroke-width': w, fill: 'none', 'stroke-linecap': 'round' }, parent);
+}
+
+const BARK = '#7a5636', G = { dark: ['#3d7650', '#4f8e62', '#2e5e40'], mid: ['#4a8a5c', '#66a674', '#336b49'], light: ['#5a9a6a', '#7fb98a', '#3f7a54'] };
+/* TREES: one seeded generator, two species. Every branch is a tapered, outlined segment inside a nested group that
+   rotates about its own base (see .sw), so a gust travels through the crown. Leaf clumps sit at the twig tips, with
+   darker masses behind to fill the crown. cfg.chain makes a columnar tree: a leader built from stacked tiers, each tier
+   carrying a pair of short up-swept side branches (a poplar); without it each node forks (an oak). */
+function growTree(root, x0, y0, cfg) {
+  const r = seeded(cfg.seed), rr = (a, b) => a + (b - a) * r();
+  const { LEN, W, K, PAL, maxD } = cfg;
+
+  function leaves(parent, cx, cy, s, pal) {
+    const g = el('g', { class: 'lf', style: `--th:${(r() * .85).toFixed(2)}` }, parent);
+    el('path', { d: blobPath(cx, cy, s, s * .85, 8, .32, r), fill: pal[0], stroke: INK, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, g);
+    el('path', { d: blobPath(cx - s * .22, cy - s * .28, s * .58, s * .45, 6, .3, r), fill: pal[1], opacity: .9 }, g);
+    const f = el('g', { class: 'flutter', style: `--fd:${(-r() * 2).toFixed(2)}s` }, g);
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (r() - .5) * s * 1.1, y = cy + (r() - .5) * s * .9;
+      el('path', { d: `M${x.toFixed(1)} ${y.toFixed(1)} q2.4 -3 5.4 0`, stroke: pal[2], 'stroke-width': 1.3, fill: 'none', 'stroke-linecap': 'round' }, f);
+    }
+  }
+
+  function branch(parent, x, y, rel, abs, depth, id, lead, first) {
+    const chain = cfg.chain && depth === 0;
+    const len = LEN[depth] * rr(.88, 1.12) * (first ? cfg.firstLen : 1);
+    const w0 = W[depth] * (chain ? .55 + .45 * (lead + 1) / (cfg.chain + 1) : 1);
+    const w1 = chain ? w0 * .86 : W[depth + 1] * .92, bow = rr(-.1, .1) * len;
+    const pos = el('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rel.toFixed(1)})` }, parent);
+    const sw = el('g', { class: 'sw', style: `--k:${(K[depth] * rr(.8, 1.2)).toFixed(2)}; --dl:${(-(depth * .35 + r() * .5 + (chain ? (cfg.chain - lead) * .25 : 0))).toFixed(2)}s; --pm:${(1 - depth * .09).toFixed(2)}` }, pos);
+    if (id) { sw.id = id; sw.classList.add(id); }
+    const edge = (sg) => `M${(sg * w0).toFixed(2)} 0 Q${(sg * (w0 + w1) / 2 + bow).toFixed(1)} ${-len / 2} ${(sg * w1).toFixed(2)} ${-len.toFixed(1)}`;
+    const sk = depth > 2 ? 1.2 : 1.8;
+    el('path', { d: `${edge(-1)} L${w1.toFixed(2)} ${-len.toFixed(1)} Q${((w0 + w1) / 2 + bow).toFixed(1)} ${-len / 2} ${w0.toFixed(2)} 0Z`, fill: BARK }, sw);
+    el('path', { d: edge(-1), stroke: INK, 'stroke-width': sk, fill: 'none', 'stroke-linecap': 'round' }, sw);
+    el('path', { d: edge(1), stroke: INK, 'stroke-width': sk, fill: 'none', 'stroke-linecap': 'round' }, sw);
+    if (depth === 0 && !cfg.chain) el('path', { d: `M-2 -6 Q-1 ${-len / 2} -2 ${-len + 8}`, stroke: '#5a3f26', 'stroke-width': 1.2, fill: 'none', opacity: .6 }, sw);
+    if (depth === cfg.behindDepth) leaves(sw, 0, -len, rr(...cfg.behindSize), G.dark);   // dark mass behind the finer twigs
+    if (chain) {
+      if (!first) {
+        leaves(sw, 0, -len * .8, rr(...cfg.spineSize), G.dark);
+        for (const sg of [-1, 1]) branch(sw, 0, -len * rr(.75, 1), sg * rr(...cfg.sideAngle) - .2 * abs, abs, 1, null);
+      }
+      if (lead > 0) branch(sw, 0, -len, rr(-5, 5) - .25 * abs, abs, 0, null, lead - 1, false);
+      else leaves(sw, 0, -len, rr(...cfg.tipSize), PAL[1]);
+    } else if (depth < maxD) {
+      const n = depth === 0 ? 3 : (depth === 1 && cfg.tri && r() < .5 ? 3 : 2);
+      for (let i = 0; i < n; i++) {
+        let d = depth === 0 ? cfg.fan[i] + rr(-5, 5) : (i - (n - 1) / 2) * rr(...cfg.spread) + rr(-5, 5);
+        d -= 0.2 * abs;                                              // branches reach for the light
+        branch(sw, 0, -len, d, abs + d, depth + 1, depth === 0 && i === 2 ? cfg.id : null);
+      }
+    } else {
+      leaves(sw, 0, -len, rr(...cfg.tipSize), PAL[Math.floor(r() * PAL.length)]);
+    }
+  }
+  branch(root, x0, y0, 0, 0, 0, null, cfg.chain ? cfg.chain - 1 : 0, !!cfg.chain);
+}
+
+const oak = document.getElementById('oak');
+el('path', { d: 'M46 374 Q58 368 61 352 L67 352 Q70 368 84 374Z', fill: BARK, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, oak);
+growTree(oak, 64, 368, {
+  seed: 21, id: 'bR', tri: true, maxD: 4, behindDepth: 2, behindSize: [17, 21], tipSize: [10, 14],
+  LEN: [72, 50, 35, 25, 16], W: [8.5, 5.2, 3.1, 1.9, 1.1, .7], K: [0.08, 0.22, 0.36, 0.56, 0.8],
+  fan: [-36, 6, 34], spread: [28, 40], PAL: [G.mid, G.light, G.mid, G.dark],
+});
+growTree(document.getElementById('poplar'), 238, 370, {
+  seed: 33, chain: 4, firstLen: 1.7, maxD: 2, behindDepth: 1, behindSize: [9, 12], spineSize: [11, 14], tipSize: [8, 11], sideAngle: [17, 25], spread: [34, 44],
+  LEN: [34, 20, 13], W: [5.4, 2.6, 1.4, .8], K: [0.22, 0.55, 0.9], PAL: [G.mid, G.light, G.mid, G.dark],
+});
+
+/* grass */
+const grass = document.getElementById('grass');
+for (let i = 0; i < 22; i++) {
+  const x = 12 + i * 15.8 + (rnd() - .5) * 8, y = 396 + rnd() * 38, s = .8 + rnd() * .7;
+  const outer = el('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})` }, grass);
+  const t = el('g', { class: 'tuft', style: `--gd:${(-rnd() * 4).toFixed(2)}s` }, outer);
+  el('path', { d: 'M0 0 Q-2 -12 -6 -24 M0 0 Q1 -15 2 -28 M0 0 Q3 -11 8 -21' }, t);
+}
+
+/* things the wind carries. Leaves and twigs leave the oak; slates leave the roof. */
+const flyers = document.getElementById('flyers');
+const leafCols = ['#c98a2b', '#b4553a', '#7a9a3c', '#d6a93a', '#9a6a2c'];
+const flyEls = { leaf: [], twig: [], slate: [] };
+for (let i = 0; i < 14; i++) {
+  const g = el('g', { class: 'fly', style: `--x0:${(20 + rnd() * 80).toFixed(0)}px; --y:${(215 + rnd() * 75).toFixed(0)}px; --dy:${(-30 + rnd() * 110).toFixed(0)}px; --r:${(360 + rnd() * 720).toFixed(0)}deg; --fd:${(-rnd() * 6).toFixed(2)}s; display:none` }, flyers);
+  el('use', { href: '#leafshape', fill: leafCols[i % leafCols.length] }, g); flyEls.leaf.push(g);
+}
+for (let i = 0; i < 8; i++) {
+  const g = el('g', { class: 'fly', style: `--x0:${(30 + rnd() * 70).toFixed(0)}px; --y:${(225 + rnd() * 60).toFixed(0)}px; --dy:${(10 + rnd() * 90).toFixed(0)}px; --r:${(360 + rnd() * 900).toFixed(0)}deg; --fd:${(-rnd() * 4).toFixed(2)}s; display:none` }, flyers);
+  el('path', { d: 'M0 0 L11 -2 M5 -1 L8 -6', stroke: '#6b4a2f', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' }, g); flyEls.twig.push(g);
+}
+for (let i = 0; i < 6; i++) {
+  const g = el('g', { class: 'fly', style: `--x0:${(130 + rnd() * 90).toFixed(0)}px; --y:${(262 + rnd() * 34).toFixed(0)}px; --dy:${(60 + rnd() * 90).toFixed(0)}px; --r:${(180 + rnd() * 540).toFixed(0)}deg; --fd:${(-rnd() * 4).toFixed(2)}s; display:none` }, flyers);
+  el('rect', { x: -7, y: -3, width: 14, height: 6, fill: '#b4553a', stroke: INK, 'stroke-width': 1.2 }, g); flyEls.slate.push(g);
+}
+/* her umbrella and her hat go once, when the wind crosses force 8 */
+const goneUmbrella = el('g', { class: 'fly once', style: '--y:330px; --dy:-110px; --r:900deg; --x0:280px; --x1:620px; animation-name:none; display:none' }, flyers);
+el('path', { d: 'M-12 -2 L12 2', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, goneUmbrella);
+el('path', { d: 'M-16 -2 Q-2 -22 14 -4 Q6 -8 -2 -4 Q-9 -8 -16 -2Z', fill: '#3b7f8c', stroke: INK, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, goneUmbrella);
+const goneHat = el('g', { class: 'fly once', style: '--y:350px; --dy:-80px; --r:1200deg; --x0:280px; --x1:600px; animation-name:none; display:none' }, flyers);
+el('path', { d: 'M-8 0 Q0 -14 8 0 Z', fill: '#3b7f8c', stroke: INK, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, goneHat);
+el('circle', { cx: 0, cy: -13, r: 2.6, fill: '#e3a92b', stroke: INK, 'stroke-width': 1.2 }, goneHat);
+
+/* rain, snow and ripples: pooled, shown by count */
+const rainG = document.getElementById('rainG'), snowG = document.getElementById('snowG');
+const drops = [], flakes = [], rings = [];
+for (let i = 0; i < 110; i++) {
+  const x = -150 + rnd() * 660, d = el('line', { x1: x.toFixed(0), y1: 0, x2: x.toFixed(0), y2: (12 + rnd() * 8).toFixed(0), class: 'drop', style: `--dl:${(-rnd() * 1.4).toFixed(2)}s; --rv:${(.85 + rnd() * .3).toFixed(2)}; display:none` }, rainG);
+  drops.push(d);
+}
+for (let i = 0; i < 80; i++) {
+  const x = -120 + rnd() * 600, f = el('g', { class: 'flake', style: `--dl:${(-rnd() * 10).toFixed(2)}s; --sdur:${(7 + rnd() * 5).toFixed(1)}s; display:none` }, rainG.parentNode.querySelector('.snow'));
+  const w = el('g', {}, f); el('circle', { cx: x.toFixed(0), cy: 0, r: (1.7 + rnd() * 2).toFixed(1), fill: '#fff', stroke: '#9aa7b0', 'stroke-width': .5 }, w);
+  flakes.push(f);
+}
+const ripples = document.getElementById('ripples');
+for (let i = 0; i < 9; i++) {
+  const x = 20 + rnd() * 320, y = 404 + rnd() * 16;
+  rings.push(el('ellipse', { cx: x.toFixed(0), cy: y.toFixed(0), rx: 8, ry: 2.4, fill: 'none', stroke: '#5f7f92', 'stroke-width': 1, class: 'ripple-ring', style: `--dl:${(-rnd() * 1.1).toFixed(2)}s; display:none` }, ripples));
+}
+function applyWeather() {
+  const show = (arr, n) => arr.forEach((g, i) => { g.style.display = i < n ? '' : 'none'; });
+  show(drops, Math.round(WX.rain * 110));
+  show(flakes, Math.round(WX.snow * 80));
+  show(rings, WX.rain > .25 ? Math.round(2 + WX.rain * 7) : 0);
+  document.getElementById('lightning').style.display = WX.thunder ? '' : 'none';
+}
+
+/* ───────── drive it ───────── */
+const $ = (id) => document.getElementById(id);
+const svg = $('scene'), world = $('world'), walker = $('walker');
+let lang = 'en', prevForce = 0, walkSpeed = 15, wx = 330;
+const fromDeg = () => Number($('dir').value);
+
+function blow(node) {
+  /* one-shot: restart the animation from where she is standing */
+  node.style.setProperty('--x0', wx.toFixed(0) + 'px');
+  node.style.display = '';
+  node.style.animationName = 'none'; void node.getBoundingClientRect(); node.style.animationName = 'fly';
+}
+
+function apply() {
+  const kmh = Number($('kmh').value), from = fromDeg();
+  const p = params(kmh);
+  for (const k in p.vars) svg.style.setProperty(k, p.vars[k]);
+  svg.dataset.pose = p.pose;
+  walkSpeed = p.walk;
+  applyWeather();
+  const show = (arr, n) => arr.forEach((g, i) => { g.style.display = i < n ? '' : 'none'; });
+  show(flyEls.leaf, p.leaves); show(flyEls.twig, p.twigs); show(flyEls.slate, p.slates);
+  $('fall').classList.toggle('down', p.poplarDown);
+  $('bR').classList.toggle('broken', p.boughBroken);
+
+  /* the umbrella and the hat are lost once, on the way up through force 8; they come back when it calms */
+  if (p.force >= 8 && prevForce < 8) { blow(goneUmbrella); setTimeout(() => blow(goneHat), 500); }
+  if (p.force < 8) { goneUmbrella.style.display = 'none'; goneHat.style.display = 'none'; }
+  prevForce = p.force;
+
+  /* The scene is drawn for a wind blowing left→right (toward the east, facing north). A wind from the east
+     mirrors it. From due north or south there is no sideways part to show, so it keeps the default: the
+     scene always shows the full strength, because the force does not depend on the compass. */
+  const toEast = -Math.sin(from * Math.PI / 180);
+  world.classList.toggle('flip', toEast < -0.2);
+
+  const f = p.force;
+  $('force').textContent = `Force ${f} · ${NAMES[lang][f]}`;
+  $('land').textContent = LAND[lang][f];
+  const pt = COMPASS[lang][Math.round(from / 45) % 8];
+  $('sub').textContent = lang === 'en' ? `${Math.round(kmh)} km/h from the ${pt}` : `${Math.round(kmh)} km/h del ${pt}`;
+  { const wn = WXNAME[lang][wxKind()]; if (wn) $('sub').textContent += ' · ' + wn; }
+  $('kmhLabel').textContent = `${Math.round(kmh)} km/h`;
+  $('dirLabel').textContent = `${pt} (${from}°)`;
+  $('debug').textContent = JSON.stringify({ kmh, force: f, pose: p.pose, leaves: p.leaves, twigs: p.twigs, slates: p.slates, poplarDown: p.poplarDown, ...p.vars }, null, 1);
+}
+
+function setWind(kmh, from) { $('kmh').value = kmh; if (from !== undefined) $('dir').value = from; apply(); }
+window.setWind = setWind;
+
+/* her walk: the one thing in JS, so her pace can ease with the wind instead of jumping */
+let last = performance.now();
+function walk(t) {
+  const dt = Math.min(.1, (t - last) / 1000); last = t;
+  if (!document.body.classList.contains('reduce')) {
+    wx -= walkSpeed * dt;
+    if (wx < -50) wx = 410;
+    walker.setAttribute('transform', `translate(${wx.toFixed(1)} 413)`);
+  }
+  requestAnimationFrame(walk);
+}
+requestAnimationFrame(walk);
+
+const PRESETS = [
+  ['clear', 'Clear', { cover: 0, rain: 0, snow: 0, fog: 0, thunder: false }],
+  ['cloudy', 'Cloudy', { cover: .85, rain: 0, snow: 0, fog: 0, thunder: false }],
+  ['drizzle', 'Drizzle', { cover: .6, rain: .22, snow: 0, fog: 0, thunder: false }],
+  ['rain', 'Rain', { cover: .8, rain: .55, snow: 0, fog: 0, thunder: false }],
+  ['downpour', 'Downpour', { cover: 1, rain: 1, snow: 0, fog: 0, thunder: false }],
+  ['snow', 'Snow', { cover: .6, rain: 0, snow: .6, fog: 0, thunder: false }],
+  ['thunder', 'Thunder', { cover: 1, rain: 1, snow: 0, fog: 0, thunder: true }],
+  ['fog', 'Fog', { cover: .4, rain: 0, snow: 0, fog: .85, thunder: false }],
+];
+function setWeather(o) {
+  Object.assign(WX, o);
+  [['Cover', 'cover'], ['Rain', 'rain'], ['Snow', 'snow'], ['Fog', 'fog']].forEach(([n, k]) => { $('wx' + n).value = Math.round(WX[k] * 100); $('wx' + n + 'L').textContent = Math.round(WX[k] * 100) + '%'; });
+  $('wxThunder').checked = WX.thunder; apply();
+}
+window.setWeather = setWeather;
+PRESETS.forEach(([, label, v]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => setWeather(v); $('wxrow').appendChild(b); });
+[['Cover', 'cover'], ['Rain', 'rain'], ['Snow', 'snow'], ['Fog', 'fog']].forEach(([n, k]) => { $('wx' + n).oninput = (e) => setWeather({ [k]: e.target.value / 100 }); });
+$('wxThunder').onchange = (e) => setWeather({ thunder: e.target.checked });
+
+const jumps = $('jumps');
+[0, 3, 9, 16, 24, 34, 44, 56, 68, 82, 96, 110, 125].forEach((k, f) => {
+  const b = document.createElement('button'); b.textContent = `F${f}`; b.title = `${k} km/h`;
+  b.onclick = () => setWind(k); jumps.appendChild(b);
+});
+$('kmh').oninput = apply; $('dir').oninput = apply;
+$('who').onchange = (e) => { svg.dataset.who = e.target.value; };
+$('lang').onchange = (e) => { lang = e.target.value; apply(); };
+$('reduce').onchange = (e) => document.body.classList.toggle('reduce', e.target.checked);
+
+let rampRaf = 0;
+$('ramp').onclick = () => {
+  if (rampRaf) { cancelAnimationFrame(rampRaf); rampRaf = 0; $('ramp').textContent = '▶ Ramp 0 → 12'; return; }
+  const t0 = performance.now(), dur = 40000;
+  $('ramp').textContent = '■ Stop';
+  const step = (t) => {
+    const x = Math.min(1, (t - t0) / dur);
+    $('kmh').value = (130 * Math.pow(x, 1.5)).toFixed(1); // ease-in: lingers through the calm end, where the differences are subtlest
+    apply();
+    rampRaf = x < 1 ? requestAnimationFrame(step) : 0;
+    if (x >= 1) $('ramp').textContent = '▶ Ramp 0 → 12';
+  };
+  rampRaf = requestAnimationFrame(step);
+};
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('reduce').checked = true; document.body.classList.add('reduce'); }
+apply();
+</script>
+</body>
+</html>
