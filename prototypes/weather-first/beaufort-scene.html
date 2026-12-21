@@ -672,6 +672,7 @@
         <label style="justify-content:flex-start;gap:6px;margin-top:6px"><input id="wxThunder" type="checkbox"> thunder</label>
       </div>
       <div class="row">
+        <button id="fullMoon" title="Jump to midnight on the nearest full-moon night in the forecast (or fake one)">🌕 Full-moon midnight</button>
         <button id="ramp">▶ Ramp 0 → 12</button>
         <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option><option value="frog">Frog</option></select>
         <select id="look" title="Drawing style"><option value="chalabi">Pencil look</option><option value="heavy">Heavy look</option></select>
@@ -1373,7 +1374,7 @@ function buildParts() {
   tt('parts').forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { stopPlay(); hideHint(); state.hour = PARTH[i]; render(false); }; el.appendChild(b); });
 }
 /* the moon is drawn in the phase it really has on that date (northern hemisphere: waxing is lit on the right) */
-function moonPhase(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return ((((Date.UTC(y, m - 1, d, 20) - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) / 29.530588853) % 1 + 1) % 1; }
+function moonPhase(dateStr) { if (window.DEMO_FULL) return .5; const [y, m, d] = dateStr.split('-').map(Number); return ((((Date.UTC(y, m - 1, d, 20) - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) / 29.530588853) % 1 + 1) % 1; }
 /* The moon has a minimal face, drawn straight on in the middle of the disc. Where it crosses the lit part it is dark ink;
    where it crosses the shadow it is pale ink, so half a smile can sit in the dark. Only shown once more than half is lit.
    Drawn for a moon of radius 16; scale it for other sizes. */
@@ -1628,7 +1629,7 @@ function buildWeek() {
     const dt = new Date(d.date + 'T12:00'), name = new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(dt), we = [0, 6].includes(dt.getDay());
     const b = document.createElement('button');
     b.innerHTML = `<span class="wd${we ? ' we' : ''}">${name}</span><svg viewBox="0 0 28 28" width="30" height="30">${ICON[dayKind(i)]}</svg>`;
-    b.onclick = () => { stopPlay(); hideHint(); state.day = i; state.hour = i === DATA.nowDay ? DATA.nowHour : headlineHour(i); render(true); };
+    b.onclick = () => { stopPlay(); hideHint(); window.DEMO_FULL = false; state.day = i; state.hour = i === DATA.nowDay ? DATA.nowHour : headlineHour(i); render(true); };
     w.appendChild(b);
   });
 }
@@ -1674,7 +1675,15 @@ $('tbplay').onclick = () => {
   };
   playing = requestAnimationFrame(step);
 };
-$('tbnow').onclick = () => { stopPlay(); state.day = DATA.nowDay; state.hour = DATA.nowHour; render(true); };
+$('fullMoon').onclick = () => {
+  stopPlay(); hideHint(); window.DEMO_FULL = false;
+  const near = DATA.days.findIndex(d => Math.abs(moonPhase(d.date) - .5) < .03);
+  if (near < 0) window.DEMO_FULL = true;               // no real full moon in the forecast: fake one so the wolf can be seen
+  state.day = near < 0 ? DATA.nowDay : near; state.hour = 0; render(true);
+  const hidden = parseFloat(svg.style.getPropertyValue('--wolf')) < .05;
+  $('fullMoon').textContent = '🌕 Full-moon midnight' + (near < 0 ? ' (demo: none in forecast)' : hidden ? ' (wolf hidden: cloud or rain)' : '');
+};
+$('tbnow').onclick = () => { stopPlay(); window.DEMO_FULL = false; $('fullMoon').textContent = '🌕 Full-moon midnight'; state.day = DATA.nowDay; state.hour = DATA.nowHour; render(true); };
 $('tbnumsb').onclick = () => $('tbnums').classList.toggle('open');
 $('place').onchange = (e) => { stopPlay(); place = e.target.value; load(place); };
 $('lang').addEventListener('change', () => { if (DATA) { buildWeek(); buildParts(); render(false); } });
