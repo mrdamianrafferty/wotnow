@@ -202,6 +202,24 @@
   svg[data-who="panda"] .hand { fill: #2a2622; }
   svg[data-who="gent"] .skin, svg[data-who="gent"] .hand { fill: #f6d04d; }
   svg[data-who="gent"] .sleeve { stroke: #8a8f98; }
+
+  /* what she wears, from the temperature and the rain (data-outfit); the person only */
+  .o { display: none; }
+  svg[data-who="person"][data-outfit="tee"] .o-tee, svg[data-who="person"][data-outfit="jumper"] .o-jumper, svg[data-who="person"][data-outfit="coat"] .o-coat,
+  svg[data-who="person"][data-outfit="mac"] .o-mac, svg[data-who="person"][data-outfit="puffer"] .o-puffer,
+  svg[data-who="person"][data-outfit="tee"][data-hot="1"] .o-shorts,
+  svg[data-who="person"]:not([data-hat="1"]):not([data-hood="1"]):not([data-pose="braced"]) .o-hair { display: inline; }
+  svg:not([data-hat="1"]) .p-hat:not(.gent-cap) { display: none !important; }
+  svg:not([data-scarf="1"]):not([data-who="gent"]) .sc { display: none !important; }
+  .tail { transform-origin: 6px -50px; animation: scarf var(--speriod, 1.4s) ease-in-out infinite alternate; }
+  svg[data-who="person"][data-outfit="tee"] .torso { fill: #4fa6d8; }
+  svg[data-who="person"][data-outfit="tee"] .sleeve { stroke: #f6d04d; }
+  svg[data-look="chalabi"][data-who="person"][data-outfit="tee"] .sleeve { stroke: #f1c84b; }
+  svg[data-who="person"][data-outfit="coat"] .sleeve { stroke: #4a5578; }
+  svg[data-who="person"][data-outfit="mac"] .sleeve { stroke: #e8832a; }
+  svg[data-who="person"][data-outfit="puffer"] .sleeve { stroke: #3e7cb1; }
+  svg[data-who="person"][data-outfit="coat"] .hand { fill: #2f3342; }
+  svg[data-who="person"][data-outfit="puffer"] .hand { fill: #d9534a; }
   /* the comb-over: strands lie across the dome, then lift and stream as the wind rises */
   /* the hairpiece: a hinged wig of tapered locks. Tips flutter first, the body of each lock streams later, and at
      force 8 the whole piece lifts at the back on a hinge at the forehead before it goes at force 9 */
@@ -388,10 +406,15 @@
         <!-- HER. Facing left, into the wind; feet at the origin. Drawn at the path. -->
         <g id="walker" transform="translate(300 413)">
           <g class="lean" id="lean">
-            <g class="arm-far"><path d="M2 -35 L9 -26" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M2 -35 L9 -26" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><circle class="hand" cx="9.4" cy="-25.4" r="2.2" fill="#f6d04d" stroke="#2a2622" stroke-width="1"/></g>
-            <g class="leg b"><path d="M2 -20 L2 -2" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M2 -20 L2 -2" class="who-wg" stroke="#4a4540" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="-1" cy="0" rx="5" ry="2.4" fill="#3a2f2a" stroke="#2a2622" stroke-width="1"/></g>
-            <g class="leg f"><path d="M-2 -20 L-2 -2" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M-2 -20 L-2 -2" class="who-wg" stroke="#4a4540" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="-5" cy="0" rx="5" ry="2.4" fill="#3a2f2a" stroke="#2a2622" stroke-width="1"/></g>
-            <path class="who-w" d="M-8 -36 Q-10 -25 -9 -17 L9 -17 Q10 -26 6 -36 Z" fill="#c8553d" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
+            <g class="arm-far"><path d="M2 -35 L9 -26" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M2 -35 L9 -26" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><g class="o o-tee"><path d="M2 -35 L4.8 -31.4" stroke="#2a2622" stroke-width="6.6" stroke-linecap="round"/><path d="M2 -35 L4.8 -31.4" stroke="#4fa6d8" stroke-width="4.2" stroke-linecap="round"/></g><circle class="hand" cx="9.4" cy="-25.4" r="2.2" fill="#f6d04d" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="leg b"><path d="M2 -20 L2 -2" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M2 -20 L2 -2" class="who-wg" stroke="#4a4540" stroke-width="3.4" stroke-linecap="round"/><path class="o o-shorts" d="M2 -12 L2 -2.4" stroke="#f6d04d" stroke-width="3.4"/><ellipse cx="-1" cy="0" rx="5" ry="2.4" fill="#3a2f2a" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="leg f"><path d="M-2 -20 L-2 -2" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M-2 -20 L-2 -2" class="who-wg" stroke="#4a4540" stroke-width="3.4" stroke-linecap="round"/><path class="o o-shorts" d="M-2 -12 L-2 -2.4" stroke="#f6d04d" stroke-width="3.4"/><ellipse cx="-5" cy="0" rx="5" ry="2.4" fill="#3a2f2a" stroke="#2a2622" stroke-width="1"/></g>
+            <path class="who-w torso" d="M-8 -36 Q-10 -25 -9 -17 L9 -17 Q10 -26 6 -36 Z" fill="#c8553d" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
+            <!-- what she wears: one is shown, by temperature and rain (data-outfit) -->
+            <g class="o o-jumper"><path d="M-9 -19 H9.4" stroke="#8a3f1c" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M-4.2 -36.4 Q0 -32 4.2 -36.4" stroke="#8a3f1c" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+            <g class="o o-coat"><path d="M-9.6 -37 Q-12 -22 -11.6 -8 L11.8 -8 Q12.8 -24 7.8 -37 Z" fill="#4a5578" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/><path d="M-4.6 -37 L-.4 -27 L3.8 -37 Z" fill="#37405e" stroke="#2a2622" stroke-width="1.2" stroke-linejoin="round"/><path d="M0 -27 V-8" stroke="#2a2622" stroke-width="1" fill="none"/><circle cx="2.4" cy="-23" r="1.1" fill="#f1c84b"/><circle cx="2.4" cy="-16" r="1.1" fill="#f1c84b"/></g>
+            <g class="o o-mac"><path d="M-9.6 -37 Q-12.6 -22 -12 -8 L12.4 -8 Q13.2 -24 8 -37 Z" fill="#e8832a" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/><path d="M0 -37 V-8" stroke="#2a2622" stroke-width="1" fill="none"/><path d="M-9.6 -25 Q0 -22 9.4 -25" stroke="#b9591a" stroke-width="2" fill="none"/><path d="M5 -17 h5 v4 h-5z" fill="none" stroke="#b9591a" stroke-width="1.2"/></g>
+            <g class="o o-puffer"><path d="M-10.4 -37 Q-13.6 -26 -12.8 -13 Q0 -10 13 -13 Q13.8 -27 8.6 -37 Z" fill="#3e7cb1" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/><path d="M-11.6 -30 Q0 -27.6 11.4 -30 M-12.2 -23 Q0 -20.6 12.4 -23 M-12.6 -17 Q0 -14.6 12.8 -17" stroke="#2a5f8f" stroke-width="1.2" fill="none"/><path d="M-5 -37 Q0 -33 5 -37" stroke="#2a2622" stroke-width="1.2" fill="none"/></g>
             <path class="who-g" d="M-9.5 -37 Q-11.5 -25 -10.5 -16 L10.5 -16 Q11.5 -26 7.5 -37Z" fill="#8a8f98" stroke="#2a2622" stroke-width="2" stroke-linejoin="round"/>
             <path class="who-g" d="M-3.5 -37 L0 -28 L3.5 -37Z" fill="#fff" stroke="#2a2622" stroke-width="1.2" stroke-linejoin="round"/>
             <path class="who-g" d="M0 -26 V-17 M-3 -22 H3" stroke="#5d626b" stroke-width="1.2"/>
@@ -401,9 +424,11 @@
             <ellipse class="who-f" cx="-1" cy="-22" rx="7" ry="8.5" fill="#eef3bd"/>
             <path class="who-f" d="M-8 -24 q2 -2.4 4 0 M-2 -19 q2 -2.4 4 0" stroke="#d6dd96" stroke-width="1" fill="none" stroke-linecap="round"/>
             <g class="scarf who-g"><path d="M4 -36.5 L25 -35.5 L28 -32.6 L25 -29.8 L4 -32.5 Z" fill="#7b4fa3" stroke="#2a2622" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 -35.4 L12 -30.8 M18 -35.2 L18 -30.6" stroke="#d9c6ee" stroke-width="1.3"/></g>
-            <g class="scarf no-g"><path d="M4 -37 Q18 -40 33 -35 L32 -30 Q18 -33 3 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/></g>
-            <path class="no-g" d="M-6 -38 Q0 -41 6 -38 L6 -33 Q0 -35 -6 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/>
+            <g class="scarf no-g sc"><path d="M4 -37 Q18 -40 33 -35 L32 -30 Q18 -33 3 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/></g>
+            <path class="no-g sc" d="M-6 -38 Q0 -41 6 -38 L6 -33 Q0 -35 -6 -33 Z" fill="#e3a92b" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/>
+            <path class="o o-mac" d="M-10 -43.6 Q-13.4 -58 0 -58.6 Q13 -58 10.4 -43.6 Q5 -40.4 0 -40.4 Q-5 -40.4 -10 -43.6Z" fill="#e8832a" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/>
             <circle class="who-wg skin" cx="0" cy="-46" r="7.2" fill="#f6d04d" stroke="#2a2622" stroke-width="1.8"/>
+            <g class="o o-hair"><g class="tail"><path d="M6 -52.4 Q12 -53.6 17.6 -49.6 Q12 -47 6 -48.2 Z" fill="#6a4a2c" stroke="#2a2622" stroke-width="1.2" stroke-linejoin="round"/><circle cx="6.6" cy="-50.2" r="1.5" fill="#d9534a"/></g><path d="M-7.2 -46.6 Q-8.4 -55.4 0 -55.4 Q8.6 -55.4 7.4 -46.6 Q4.6 -50.8 0 -50.6 Q-4.8 -50.4 -7.2 -46.6Z" fill="#6a4a2c" stroke="#2a2622" stroke-width="1.4" stroke-linejoin="round"/></g>
             <g class="who-f">
               <circle cx="-4.6" cy="-51" r="3.8" fill="#6dbb58" stroke="#2a2622" stroke-width="1.8"/><circle cx="3.8" cy="-51" r="3.8" fill="#6dbb58" stroke="#2a2622" stroke-width="1.8"/>
               <circle cx="-4.8" cy="-51.2" r="2.5" fill="#fff"/><circle cx="3.6" cy="-51.2" r="2.5" fill="#fff"/>
@@ -448,11 +473,11 @@
             <g class="p p-hat who-g gent-cap"><path d="M-7.8 -49 Q-1 -62 8 -49 Z" fill="#f4f1ea" stroke="#2a2622" stroke-width="1.8" stroke-linejoin="round"/><path d="M-5 -49.4 L-13.5 -48.4 Q-14.4 -46.8 -12 -46.4 L-5.5 -47Z" fill="#e4dfd3" stroke="#2a2622" stroke-width="1.4" stroke-linejoin="round"/><circle cx="0" cy="-57.6" r="1.4" fill="#e4dfd3" stroke="#2a2622" stroke-width="1"/></g>
 
             <!-- near arm and what is in the hand, by pose -->
-            <g class="p p-stroll"><path class="who-w" d="M-4 -35 L-11 -26" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path class="who-p" d="M-9.5 -30 L-11 -26.5" stroke="#2a2622" stroke-width="7" stroke-linecap="round"/><path d="M-4 -35 L-11 -26" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/>
+            <g class="p p-stroll"><path class="who-w" d="M-4 -35 L-11 -26" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path class="who-p" d="M-9.5 -30 L-11 -26.5" stroke="#2a2622" stroke-width="7" stroke-linecap="round"/><path d="M-4 -35 L-11 -26" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><g class="o o-tee"><path d="M-4 -35 L-6.6 -31.6" stroke="#2a2622" stroke-width="6.6" stroke-linecap="round"/><path d="M-4 -35 L-6.6 -31.6" stroke="#4fa6d8" stroke-width="4.2" stroke-linecap="round"/></g>
               <g class="u u-closed"><path d="M-11.5 -27 L-12.5 0" stroke="#2a2622" stroke-width="3.6" stroke-linecap="round"/><path d="M-11.5 -27 L-12.5 0" stroke="#3b7f8c" stroke-width="1.8" stroke-linecap="round"/><path d="M-11.5 -27 q-5 0 -5 4" stroke="#2a2622" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
               <circle class="hand" cx="-11" cy="-26" r="2.4" fill="#f6d04d" stroke="#2a2622" stroke-width="1"/></g>
-            <g class="p p-brolly p-struggle p-flipped"><path class="who-w" d="M-4 -35 L-12 -32" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path class="who-p" d="M-9.5 -30 L-12 -31.5" stroke="#2a2622" stroke-width="7" stroke-linecap="round"/><path d="M-4 -35 L-12 -32" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/></g>
-            <g class="p p-braced who-wg"><path d="M-4 -35 L-9 -46" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M-4 -35 L-9 -46" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><circle class="hand" cx="-8.6" cy="-47.4" r="2.4" fill="#f6d04d" stroke="#2a2622" stroke-width="1"/></g>
+            <g class="p p-brolly p-struggle p-flipped"><path class="who-w" d="M-4 -35 L-12 -32" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path class="who-p" d="M-9.5 -30 L-12 -31.5" stroke="#2a2622" stroke-width="7" stroke-linecap="round"/><path d="M-4 -35 L-12 -32" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><g class="o o-tee"><path d="M-4 -35 L-7 -33.9" stroke="#2a2622" stroke-width="6.6" stroke-linecap="round"/><path d="M-4 -35 L-7 -33.9" stroke="#4fa6d8" stroke-width="4.2" stroke-linecap="round"/></g></g>
+            <g class="p p-braced who-wg"><path d="M-4 -35 L-9 -46" stroke="#2a2622" stroke-width="6" stroke-linecap="round"/><path d="M-4 -35 L-9 -46" class="who-wg sleeve" stroke="#b44a34" stroke-width="3.4" stroke-linecap="round"/><g class="o o-tee"><path d="M-4 -35 L-5.8 -39" stroke="#2a2622" stroke-width="6.6" stroke-linecap="round"/><path d="M-4 -35 L-5.8 -39" stroke="#4fa6d8" stroke-width="4.2" stroke-linecap="round"/></g><circle class="hand" cx="-8.6" cy="-47.4" r="2.4" fill="#f6d04d" stroke="#2a2622" stroke-width="1"/></g>
             <g class="p p-braced who-p"><path d="M-8 -31 Q-23 -40 -10 -55" stroke="#2a2622" stroke-width="6.5" fill="none" stroke-linecap="round"/><circle cx="-9" cy="-55.6" r="3.2" fill="#2a2622"/></g>
             <!-- umbrella: open (F5–6), then inside out (F7) -->
             <g class="u p p-open"><path d="M-12 -24 L-12 -68" stroke="#2a2622" stroke-width="2.4" stroke-linecap="round"/>
@@ -530,6 +555,7 @@
         <label><span>Rain</span><span id="wxRainL">0%</span></label><input id="wxRain" type="range" min="0" max="100" value="0">
         <label><span>Snow</span><span id="wxSnowL">0%</span></label><input id="wxSnow" type="range" min="0" max="100" value="0">
         <label><span>Fog</span><span id="wxFogL">0%</span></label><input id="wxFog" type="range" min="0" max="100" value="0">
+        <label><span>Temperature</span><span id="wxTempL">14°</span></label><input id="wxTemp" type="range" min="-10" max="38" value="14">
         <label style="justify-content:flex-start;gap:6px;margin-top:6px"><input id="wxThunder" type="checkbox"> thunder</label>
       </div>
       <div class="row">
@@ -546,7 +572,7 @@
 
 <script>
 /* ───────── weather state: a second axis, independent of the wind ───────── */
-const WX = { cover: 0, rain: 0, snow: 0, fog: 0, thunder: false };
+const WX = { cover: 0, rain: 0, snow: 0, fog: 0, thunder: false, temp: 14 };
 const wxCover = () => Math.min(1, Math.max(WX.cover, WX.rain * .9 + (WX.rain > 0 ? .1 : 0), WX.snow * .8 + (WX.snow > 0 ? .1 : 0), WX.fog * .5, WX.thunder ? 1 : 0));
 const WXNAME = {
   en: { clear: '', cloudy: 'cloudy', drizzle: 'drizzle', rain: 'rain', downpour: 'heavy rain', snow: 'snow', sleet: 'sleet', thunder: 'thunderstorm', fog: 'fog' },
@@ -901,6 +927,12 @@ function apply() {
   const p = params(kmh);
   for (const k in p.vars) svg.style.setProperty(k, p.vars[k]);
   svg.dataset.pose = p.pose;
+  /* what she wears: rain first (a mac), then snow or hard frost, then by temperature */
+  { const t = WX.temp, wet = WX.rain >= .15 && WX.snow < .2;
+    const o = wet ? 'mac' : (WX.snow >= .2 || t < 3) ? 'puffer' : t < 10 ? 'coat' : t < 17 ? 'jumper' : 'tee';
+    svg.dataset.outfit = o; svg.dataset.hat = o === 'coat' || o === 'puffer' ? '1' : '0'; svg.dataset.hood = o === 'mac' ? '1' : '0';
+    svg.dataset.scarf = (o === 'coat' || o === 'puffer' || (o === 'mac' && t < 8) || (o === 'jumper' && t < 12)) ? '1' : '0';
+    svg.dataset.hot = o === 'tee' && t >= 24 ? '1' : '0'; }
   walkSpeed = p.walk;
   cloudTarget = p.cloudSpeed; if (cloudCur === null) cloudCur = cloudTarget;
   applyWeather();
@@ -912,7 +944,7 @@ function apply() {
   /* the umbrella and the hat are lost once, on the way up through force 8; they come back when it calms.
      The gent loses more, in order: cap at force 7, then the hairpiece at force 8, while he is still on the path (at force 9 he is indoors). */
   const gent = svg.dataset.who === 'gent';
-  if (p.force >= 8 && prevForce < 8) { blow(goneUmbrella); if (!gent && svg.dataset.who !== 'frog') setTimeout(() => blow(goneHat), 500); }
+  if (p.force >= 8 && prevForce < 8) { blow(goneUmbrella); if (!gent && svg.dataset.who !== 'frog' && svg.dataset.hat === '1') setTimeout(() => blow(goneHat), 500); }
   if (gent && p.force >= 7 && prevForce < 7) blow(goneCap);
   if (gent && p.force >= 8 && prevForce < 8) setTimeout(() => blow(goneWig), 350);
   if (p.force < 8) { goneUmbrella.style.display = 'none'; goneHat.style.display = 'none'; }
@@ -982,11 +1014,13 @@ const PRESETS = [
 function setWeather(o) {
   Object.assign(WX, o);
   [['Cover', 'cover'], ['Rain', 'rain'], ['Snow', 'snow'], ['Fog', 'fog']].forEach(([n, k]) => { $('wx' + n).value = Math.round(WX[k] * 100); $('wx' + n + 'L').textContent = Math.round(WX[k] * 100) + '%'; });
+  $('wxTemp').value = Math.round(WX.temp); $('wxTempL').textContent = Math.round(WX.temp) + '°';
   $('wxThunder').checked = WX.thunder; apply();
 }
 window.setWeather = setWeather;
 PRESETS.forEach(([, label, v]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => setWeather(v); $('wxrow').appendChild(b); });
 [['Cover', 'cover'], ['Rain', 'rain'], ['Snow', 'snow'], ['Fog', 'fog']].forEach(([n, k]) => { $('wx' + n).oninput = (e) => setWeather({ [k]: e.target.value / 100 }); });
+$('wxTemp').oninput = (e) => setWeather({ temp: +e.target.value });
 $('wxThunder').onchange = (e) => setWeather({ thunder: e.target.checked });
 
 const jumps = $('jumps');
@@ -1173,7 +1207,7 @@ function pushToScene(day, hour) {
     svg.style.setProperty('--moonv', clampN(v).toFixed(3));
     svg.style.setProperty('--moonx', (36 + clampN(mu) * 240 - 94).toFixed(1) + 'px');
     svg.style.setProperty('--moony', (232 - Math.sin(Math.PI * clampN(mu)) * 150 - 70).toFixed(1) + 'px'); }
-  setWeather({ cover: clampN(r.cover / 100), rain, snow, fog, thunder: storm });
+  setWeather({ cover: clampN(r.cover / 100), rain, snow, fog, thunder: storm, temp: r.temp });
   return r;
 }
 
