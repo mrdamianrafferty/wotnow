@@ -86,7 +86,7 @@
 
   .star { animation: twinkle 3.4s ease-in-out infinite; }
   @keyframes twinkle { 0%,100% { opacity:1 } 50% { opacity:.55 } }
-  .cloud { animation: drift var(--cdur, 90s) linear infinite; animation-delay: var(--cd, 0s); }
+  .cloud { will-change: transform; }
   @keyframes drift { from { transform: translateX(-190px); } to { transform: translateX(430px); } }
 
   .puff { transform-box: fill-box; transform-origin: center; opacity: 0;
@@ -629,6 +629,7 @@ function params(kmh) {
   return {
     force: f, pose,
     walk: curve(kmh, C.walk),
+    cloudSpeed: speed,
     vars: {
       '--sky-top': hex(sky[0]), '--sky-bot': hex(sky[1]), '--cloud': hex(cloud), '--smoke': hex(smoke),
       '--sun': ((1 - clamp01((kmh - 6) / 40)) * (1 - cov)).toFixed(2),
@@ -845,7 +846,7 @@ function applyWeather() {
 /* ───────── drive it ───────── */
 const $ = (id) => document.getElementById(id);
 const svg = $('scene'), world = $('world'), walker = $('walker');
-let lang = 'en', prevForce = 0, walkSpeed = 15, wx = 330;
+let lang = 'en', prevForce = 0, walkSpeed = 15, wx = 330, cloudTarget = 10, cloudCur = null;
 const fromDeg = () => Number($('dir').value);
 
 function blow(node) {
@@ -861,6 +862,7 @@ function apply() {
   for (const k in p.vars) svg.style.setProperty(k, p.vars[k]);
   svg.dataset.pose = p.pose;
   walkSpeed = p.walk;
+  cloudTarget = p.cloudSpeed; if (cloudCur === null) cloudCur = cloudTarget;
   applyWeather();
   const show = (arr, n) => arr.forEach((g, i) => { g.style.display = i < n ? '' : 'none'; });
   show(flyEls.leaf, p.leaves); show(flyEls.twig, p.twigs); show(flyEls.slate, p.slates);
@@ -903,9 +905,22 @@ window.setWind = setWind;
 
 /* her walk: the one thing in JS, so her pace can ease with the wind instead of jumping */
 let last = performance.now();
+/* clouds drift in JS too, so their speed can ease toward the wind (a CSS duration change would make them jump) and each
+   layer can move at its own pace: nearer, higher clouds run faster than low, distant ones, which gives depth.
+   Order = DOM order: small puff, low puff, high medium, low medium, high bank, low bank. */
+const CLOUDS = [...document.querySelectorAll('#world .cloud')].map((el, i) => {
+  const [k, w, f] = [[1, 200, .35], [.6, 170, .75], [1.35, 250, .1], [.5, 230, .55], [.8, 460, .2], [.55, 520, .65]][i];
+  return { el, k, w, x: -w + f * (360 + w) };
+});
 function walk(t) {
   const dt = Math.min(.1, (t - last) / 1000); last = t;
   if (!document.body.classList.contains('reduce')) {
+    cloudCur += (cloudTarget - cloudCur) * (1 - Math.exp(-dt / 1.4));
+    for (const c of CLOUDS) {
+      c.x += cloudCur * c.k * dt;
+      if (c.x > 370) c.x = -c.w;
+      c.el.style.transform = `translateX(${c.x.toFixed(1)}px)`;
+    }
     wx -= walkSpeed * dt;
     if (wx < -50) wx = 410;
     walker.setAttribute('transform', `translate(${wx.toFixed(1)} 413)`);
