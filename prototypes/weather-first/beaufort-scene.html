@@ -1254,14 +1254,16 @@ const LT = {
     bf: ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane'],
     wsent: (n, c, g) => `${n} from the ${c}${g ? `, gusting to ${g} km/h` : ''}`, dry: 'Dry all day', wet: (a, b, mm) => `Rain between ${a} and ${b}, about ${mm} mm in all`,
     daylight: (r, st, len) => `Sunrise ${r}, sunset ${st}: ${len} of daylight`, uvs: (v, h) => `. UV peaks at ${v} around ${h}`,
-    airs: (v, ok) => `Fine particles ${v} µg/m³, ${ok ? 'under' : 'over'} the WHO daily limit of 15`,
+    airs: (f) => f < 1 / 3 ? 'Clean air: very little fine dust' : f < .6 ? 'Fairly clean air: a little fine dust' : f < 1 ? 'Getting dusty: a fair bit of fine dust' : 'Dusty air: a lot of fine dust',
+    airf: (pm) => `Fine dust (PM2.5): ${pm} µg/m³ · WHO daily guideline: 15`, clean: 'clean', dusty: 'dusty',
     ph: ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'], lit: (p) => `${p}% lit`, up: (a, b) => `Roughly up from ${a} to ${b}`, unit: 'km/h', cmp: ['N','NE','E','SE','S','SW','W','NW'] },
   es: { temperature: 'Temperatura', wind: 'Viento', rain: 'Lluvia', sky: 'Cielo y luz', air: 'Aire', night: 'Después del anochecer', low: 'mín.', high: 'máx.', now: 'ahora',
     tw: ['Helador', 'Frío', 'Fresco', 'Templado', 'Cálido', 'Caluroso'], tsent: (w, t, lo, hi) => `${w}, ${t}° ahora; el día va de ${lo}° a ${hi}°`,
     bf: ['Calma', 'Ventolina', 'Brisa muy débil', 'Brisa débil', 'Brisa moderada', 'Brisa fresca', 'Brisa fuerte', 'Viento fuerte', 'Temporal', 'Temporal fuerte', 'Tempestad', 'Tempestad violenta', 'Huracán'],
     wsent: (n, c, g) => `${n} del ${c}${g ? `, con rachas de ${g} km/h` : ''}`, dry: 'Seco todo el día', wet: (a, b, mm) => `Lluvia entre las ${a} y las ${b}, unos ${mm} mm en total`,
     daylight: (r, st, len) => `Amanece a las ${r}, atardece a las ${st}: ${len} de luz`, uvs: (v, h) => `. El UV llega a ${v} hacia las ${h}`,
-    airs: (v, ok) => `Partículas finas ${v} µg/m³, ${ok ? 'por debajo' : 'por encima'} del límite diario de la OMS (15)`,
+    airs: (f) => f < 1 / 3 ? 'Aire limpio: muy poco polvo fino' : f < .6 ? 'Aire bastante limpio: algo de polvo fino' : f < 1 ? 'El aire se carga: bastante polvo fino' : 'Aire polvoriento: mucho polvo fino',
+    airf: (pm) => `Polvo fino (PM2.5): ${pm} µg/m³ · guía diaria de la OMS: 15`, clean: 'limpio', dusty: 'polvoriento',
     ph: ['Luna nueva', 'Luna creciente', 'Cuarto creciente', 'Gibosa creciente', 'Luna llena', 'Gibosa menguante', 'Cuarto menguante', 'Luna menguante'], lit: (p) => `${p}% iluminada`, up: (a, b) => `Aproximadamente visible de ${a} a ${b}`, unit: 'km/h', cmp: ['N','NE','E','SE','S','SO','O','NO'] },
 };
 const PENCIL = { ink: '#2b2824', warm: '#b4501a', cold: '#2b689c', water: '#7da3bb', moss: '#3d6b4f', sun: '#f1c84b', wash: '#efe8dc' };
@@ -1288,7 +1290,7 @@ function drawLedger() {
 }
 function sec(root, id, title) {
   const a = document.createElement('article'); a.className = 'sec'; a.id = 'sec-' + id;
-  a.innerHTML = `<h3>${title}</h3><p class="ssent"></p><svg viewBox="0 0 330 96" role="img" aria-hidden="true"></svg><p class="sfacts"></p>`; root.appendChild(a); return a;
+  a.innerHTML = `<h3>${title}</h3><p class="ssent"></p><svg viewBox="0 0 330 100" role="img" aria-hidden="true"></svg><p class="sfacts"></p>`; root.appendChild(a); return a;
 }
 function buildLedger(L, d) {
   const root = $('ledger'); root.textContent = ''; LM = {};
@@ -1339,7 +1341,7 @@ function buildLedger(L, d) {
     const gx = (c) => 20 + Math.min(30, c) / 30 * 290;
     mk('path', { d: rgh([[gx(0), 84], [gx(30), 84]], seedBase + 37, .8), stroke: PENCIL.ink, 'stroke-width': 1.2, fill: 'none' }, v);
     mk('path', { d: rgh([[gx(15), 79], [gx(15), 90]], seedBase + 38, .5), stroke: PENCIL.ink, 'stroke-width': 1.4, fill: 'none' }, v);
-    const wt = mk('text', { x: gx(15), y: 78, 'text-anchor': 'middle', 'font-size': 9.5 }, v); wt.textContent = 'WHO 15';
+    const w0 = mk('text', { x: gx(0), y: 96, 'text-anchor': 'start', 'font-size': 10 }, v); w0.textContent = L.clean; const w1 = mk('text', { x: gx(30), y: 96, 'text-anchor': 'end', 'font-size': 10 }, v); w1.textContent = L.dusty;
     LM.airMark = mk('path', { d: 'M0 90 L-5 98 L5 98 Z', fill: PENCIL.moss, stroke: PENCIL.ink, 'stroke-width': 1 }, v); LM.gx = gx; }
   /* after dark: the moon in its real phase */
   { const a = sec(root, 'night', L.night), v = a.querySelector('svg'), p = moonPhase(d.date), g = mk('g', { transform: 'translate(165 48)' }, v);
@@ -1370,13 +1372,12 @@ function updLedger(L, d) {
   { const len = Math.round((d.set - d.rise) * 60), u = clampN((hr - d.rise) / (d.set - d.rise)), up = hr >= d.rise && hr <= d.set, hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24);
     LM.sunDot.setAttribute('cx', LM.skyX(hr).toFixed(1)); LM.sunDot.setAttribute('cy', (up ? LM.skyY - Math.sin(Math.PI * u) * 56 : LM.skyY).toFixed(1)); LM.sunDot.setAttribute('opacity', up ? 1 : .25);
     let uvTxt = '', uvMax = 0, uvH = 0; hrs.forEach((q, i) => { if (q.uv != null && q.uv > uvMax) { uvMax = q.uv; uvH = i; } }); if (uvMax >= 3) uvTxt = L.uvs(Math.round(uvMax), hh2(uvH));
-    set('sky', L.daylight(hh2(d.rise), hh2(d.set), `${Math.floor(len / 60)} h ${len % 60} min`) + uvTxt, `${(100 - r.cover).toFixed(0)}% ${lang === 'es' ? 'despejado' : 'clear'}`); }
+    set('sky', L.daylight(hh2(d.rise), hh2(d.set), `${Math.floor(len / 60)} h ${len % 60} min`) + uvTxt, `${lang === 'es' ? 'Nubes' : 'Cloud'} ${Math.round(r.cover)}%`); }
   /* air */
   if (DATA.air && $('sec-air')) { const pm = window.AIR_TEST ?? DATA.air[state.day * 24 + Math.floor(hr)]; $('sec-air').style.display = pm == null ? 'none' : '';
-    if (pm != null) { const v = Math.round(pm);
-      LM.haze[0].setAttribute('opacity', Math.min(.92, pm / 18).toFixed(2)); LM.haze[1].setAttribute('opacity', Math.min(.7, pm / 40).toFixed(2));
+    if (pm != null) { LM.haze[0].setAttribute('opacity', Math.min(.92, pm / 18).toFixed(2)); LM.haze[1].setAttribute('opacity', Math.min(.7, pm / 40).toFixed(2));
       LM.airMark.setAttribute('transform', `translate(${LM.gx(pm).toFixed(1)} 0)`); LM.airMark.setAttribute('fill', pm <= 15 ? PENCIL.moss : PENCIL.warm);
-      set('air', L.airs(v, v <= 15), `PM2.5 ${pm.toFixed(1)} µg/m³`); } }
+      set('air', L.airs(pm / 15), L.airf(pm.toFixed(1))); } }
   /* moon */
   set('night', `${LM.moon.name}, ${L.lit(LM.moon.lp)}`, L.up(LM.moon.up[0], LM.moon.up[1]) + ' (≈)');
 }
