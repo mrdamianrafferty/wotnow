@@ -1248,23 +1248,61 @@ function label(r) {
 }
 
 /* ---- the details, drawn: one sentence, one pencil drawing and the exact numbers per section; all follow the scrubber ---- */
+/* Plain words for times, lengths and amounts: "just after 8am", "a little under 8 hours", "a fair amount". */
+function fuzz(h, lang) {
+  let H = Math.floor(h), m = Math.round((h - H) * 60); if (m >= 60) { H++; m -= 60; } H = ((H % 24) + 24) % 24;
+  const n = (x) => ((x % 24) + 24) % 24;
+  if (lang === 'es') {
+    const part = (x) => x < 6 ? 'de la madrugada' : x < 12 ? 'de la mañana' : x < 20 ? 'de la tarde' : 'de la noche';
+    const c = (x, withPart = true) => { x = n(x); if (x === 0) return 'medianoche'; if (x === 12) return 'mediodía'; const k = x % 12 || 12; return `${k === 1 ? 'la 1' : 'las ' + k}${withPart ? ' ' + part(x) : ''}`; };
+    const cc = (x) => { x = n(x); return (x === 0 || x === 12) ? c(x) : c(x, false); };
+    if (m <= 2) return c(H); if (m <= 12) return `justo después de ${c(H)}`; if (m <= 17) return `${cc(H)} y cuarto ${H === 0 || H === 12 ? '' : part(H)}`.trim();
+    if (m <= 27) return `casi ${cc(H)} y media ${part(H)}`.trim(); if (m <= 32) return `${cc(H)} y media ${part(H)}`.trim(); if (m <= 42) return `poco después de ${cc(H)} y media`;
+    if (m <= 47) return `${cc(H + 1)} menos cuarto ${part(H)}`.trim(); if (m <= 57) return `poco antes de ${c(H + 1)}`; return c(H + 1);
+  }
+  const c = (x) => { x = n(x); if (x === 0) return 'midnight'; if (x === 12) return 'noon'; return `${x % 12 || 12}${x < 12 ? 'am' : 'pm'}`; };
+  const cn = (x) => { x = n(x); return `${x % 12 || 12}${x < 12 ? 'am' : 'pm'}`; };
+  if (m <= 2) return c(H); if (m <= 12) return `just after ${c(H)}`; if (m <= 17) return `a quarter past ${cn(H)}`; if (m <= 27) return `nearly half past ${cn(H)}`;
+  if (m <= 32) return `half past ${cn(H)}`; if (m <= 42) return `just after half past ${cn(H)}`; if (m <= 47) return `a quarter to ${cn(H + 1)}`; if (m <= 57) return `just before ${c(H + 1)}`; return c(H + 1);
+}
+function fuzzLen(mins, lang) {
+  const nHalf = Math.round(mins / 30), target = nHalf * 30, diff = mins - target, whole = Math.floor(nHalf / 2), half = nHalf % 2;
+  const en = half ? `${whole}½ hours` : `${whole} ${whole === 1 ? 'hour' : 'hours'}`, es = half ? `${whole} horas y media` : `${whole} ${whole === 1 ? 'hora' : 'horas'}`;
+  if (lang === 'es') return Math.abs(diff) <= 7 ? `Unas ${es}` : diff < 0 ? `Casi ${es}` : `Algo más de ${es}`;
+  return Math.abs(diff) <= 7 ? `About ${en}` : diff < 0 ? `A little under ${en}` : `A little over ${en}`;
+}
+function halfClock(h, lang) {
+  let t = Math.round(h * 2) / 2; t = ((t % 24) + 24) % 24; const H = Math.floor(t), half = t % 1 ? ':30' : '';
+  if (lang === 'es') return `las ${H}${half || ':00'}`;
+  if (t === 0) return 'midnight'; if (t === 12) return 'noon';
+  return `${H % 12 || 12}${half}${H < 12 ? 'am' : 'pm'}`;
+}
 const LT = {
   en: { temperature: 'Temperature', wind: 'Wind', rain: 'Rain', sky: 'Sky and light', air: 'Air', night: 'After dark', low: 'low', high: 'high', now: 'now',
-    tw: ['Freezing', 'Cold', 'Chilly', 'Mild', 'Warm', 'Hot'], tsent: (w, t, lo, hi) => `${w}, ${t}° now; the day runs from ${lo}° to ${hi}°`,
+    tw: ['Freezing', 'Cold', 'Chilly', 'Mild', 'Warm', 'Hot'], tsent: (w, t, lo, hi) => `${w}, ${t}° now; the day runs from ${lo}° to ${hi}°`, tfact: (lo, hi) => `Lowest ${lo}° · highest ${hi}°`,
     bf: ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane'],
-    wsent: (n, c, g) => `${n} from the ${c}${g ? `, gusting to ${g} km/h` : ''}`, dry: 'Dry all day', wet: (a, b, mm) => `Rain between ${a} and ${b}, about ${mm} mm in all`,
-    daylight: (r, st, len) => `Sunrise ${r}, sunset ${st}: ${len} of daylight`, uvs: (v, h) => `. UV peaks at ${v} around ${h}`,
+    wsent: (n, c, g) => `${n} from the ${c}${g ? `, gusting to ${g} km/h` : ''}`, wfact: (w, g) => `${w} km/h${g >= w + 12 ? ` · gusts to ${g} km/h` : ''}`,
+    dry: 'Dry all day', wet: (a, b, tot) => `Rain from ${fuzz(a, 'en')} to ${fuzz(b, 'en')}, ${tot < 1 ? 'just a sprinkle' : tot < 3 ? 'not much of it' : tot < 8 ? 'a fair amount of it' : tot < 20 ? 'a lot of it' : 'a great deal of it'}`,
+    rfact: (tot, now) => `${tot} mm over the day · ${now} mm an hour right now`,
+    daylight: (r, st, len) => `Sunrise ${fuzz(r, 'en')}, sunset ${fuzz(st, 'en')}: ${fuzzLen(len, 'en')} of daylight`, uvs: (v, h) => `. The sun is strongest around ${fuzz(Math.round(h), 'en')}: ${v < 6 ? 'moderate' : v < 8 ? 'strong' : v < 11 ? 'very strong' : 'extreme'}`,
+    skyNow: (c) => `Sky now: ${c < 15 ? 'clear' : c < 40 ? 'mostly clear' : c < 65 ? 'partly cloudy' : c < 90 ? 'mostly cloudy' : 'cloudy'}`,
     airs: (f) => f < 1 / 3 ? 'Clean air: very little fine dust' : f < .6 ? 'Fairly clean air: a little fine dust' : f < 1 ? 'Getting dusty: a fair bit of fine dust' : 'Dusty air: a lot of fine dust',
-    airf: (pm) => `Fine dust (PM2.5): ${pm} µg/m³ · WHO daily guideline: 15`, clean: 'clean', dusty: 'dusty',
-    ph: ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'], lit: (p) => `${p}% lit`, up: (a, b) => `Roughly up from ${a} to ${b}`, unit: 'km/h', cmp: ['N','NE','E','SE','S','SW','W','NW'] },
+    airf: (pm) => `Fine dust ${pm} · the WHO's daily guideline is 15`, clean: 'clean', dusty: 'dusty',
+    ph: ['No moon tonight (new moon)', 'A thin moon, growing', 'Half moon, growing', 'Nearly full, growing', 'Full moon', 'Nearly full, shrinking', 'Half moon, shrinking', 'A thin moon, shrinking'], lit: (p) => `${p}% of it lit`, up: (a, b) => `Up from around ${halfClock(a, 'en')} to ${halfClock(b, 'en')}`, unit: 'km/h',
+    cmp: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] },
   es: { temperature: 'Temperatura', wind: 'Viento', rain: 'Lluvia', sky: 'Cielo y luz', air: 'Aire', night: 'Después del anochecer', low: 'mín.', high: 'máx.', now: 'ahora',
-    tw: ['Helador', 'Frío', 'Fresco', 'Templado', 'Cálido', 'Caluroso'], tsent: (w, t, lo, hi) => `${w}, ${t}° ahora; el día va de ${lo}° a ${hi}°`,
+    tw: ['Helador', 'Frío', 'Fresco', 'Templado', 'Cálido', 'Caluroso'], tsent: (w, t, lo, hi) => `${w}, ${t}° ahora; el día va de ${lo}° a ${hi}°`, tfact: (lo, hi) => `Mínima ${lo}° · máxima ${hi}°`,
     bf: ['Calma', 'Ventolina', 'Brisa muy débil', 'Brisa débil', 'Brisa moderada', 'Brisa fresca', 'Brisa fuerte', 'Viento fuerte', 'Temporal', 'Temporal fuerte', 'Tempestad', 'Tempestad violenta', 'Huracán'],
-    wsent: (n, c, g) => `${n} del ${c}${g ? `, con rachas de ${g} km/h` : ''}`, dry: 'Seco todo el día', wet: (a, b, mm) => `Lluvia entre las ${a} y las ${b}, unos ${mm} mm en total`,
-    daylight: (r, st, len) => `Amanece a las ${r}, atardece a las ${st}: ${len} de luz`, uvs: (v, h) => `. El UV llega a ${v} hacia las ${h}`,
+    wsent: (n, c, g) => `${n} del ${c}${g ? `, con rachas de ${g} km/h` : ''}`, wfact: (w, g) => `${w} km/h${g >= w + 12 ? ` · rachas de ${g} km/h` : ''}`,
+    dry: 'Seco todo el día', wet: (a, b, tot) => `Lluvia de ${fuzz(a, 'es')} a ${fuzz(b, 'es')}, ${tot < 1 ? 'solo unas gotas' : tot < 3 ? 'poca' : tot < 8 ? 'bastante' : tot < 20 ? 'mucha' : 'muchísima'}`,
+    rfact: (tot, now) => `${tot} mm en el día · ${now} mm por hora ahora`,
+    daylight: (r, st, len) => { const ap = (x) => /^(las?|la) /.test(x) ? 'a ' + x : x; return `Amanece ${ap(fuzz(r, 'es'))}, atardece ${ap(fuzz(st, 'es'))}: ${fuzzLen(len, 'es')} de luz`; },
+    uvs: (v, h) => `. El sol es más fuerte hacia ${fuzz(Math.round(h), 'es')}: ${v < 6 ? 'moderado' : v < 8 ? 'fuerte' : v < 11 ? 'muy fuerte' : 'extremo'}`,
+    skyNow: (c) => `Cielo ahora: ${c < 15 ? 'despejado' : c < 40 ? 'poco nuboso' : c < 65 ? 'parcialmente nublado' : c < 90 ? 'muy nuboso' : 'nublado'}`,
     airs: (f) => f < 1 / 3 ? 'Aire limpio: muy poco polvo fino' : f < .6 ? 'Aire bastante limpio: algo de polvo fino' : f < 1 ? 'El aire se carga: bastante polvo fino' : 'Aire polvoriento: mucho polvo fino',
-    airf: (pm) => `Polvo fino (PM2.5): ${pm} µg/m³ · guía diaria de la OMS: 15`, clean: 'limpio', dusty: 'polvoriento',
-    ph: ['Luna nueva', 'Luna creciente', 'Cuarto creciente', 'Gibosa creciente', 'Luna llena', 'Gibosa menguante', 'Cuarto menguante', 'Luna menguante'], lit: (p) => `${p}% iluminada`, up: (a, b) => `Aproximadamente visible de ${a} a ${b}`, unit: 'km/h', cmp: ['N','NE','E','SE','S','SO','O','NO'] },
+    airf: (pm) => `Polvo fino ${pm} · la guía diaria de la OMS es 15`, clean: 'limpio', dusty: 'polvoriento',
+    ph: ['Sin luna esta noche (luna nueva)', 'Luna fina, creciendo', 'Media luna, creciendo', 'Casi llena, creciendo', 'Luna llena', 'Casi llena, menguando', 'Media luna, menguando', 'Luna fina, menguando'], lit: (p) => `${p}% iluminada`, up: (a, b) => `Visible aproximadamente de ${halfClock(a, 'es')} a ${halfClock(b, 'es')}`, unit: 'km/h',
+    cmp: ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'] },
 };
 const PENCIL = { ink: '#2b2824', warm: '#b4501a', cold: '#2b689c', water: '#7da3bb', moss: '#3d6b4f', sun: '#f1c84b', wash: '#efe8dc' };
 function rgh(pts, seed, amp = 1.1, closed = false) {
@@ -1349,7 +1387,7 @@ function buildLedger(L, d) {
     const lit = mk('path', { d: moonD(p, 30), fill: '#f4f1e4', transform: p > .5 ? 'scale(-1 1)' : '' }, g);
     mk('path', { d: rgh(circlePts(0, 0, 30), seedBase + 21, 1, true), fill: 'none', stroke: PENCIL.ink, 'stroke-width': 1.4 }, g);
     const lp = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100), tr = (12 + 24 * p) % 24;
-    LM.moon = { name: L.ph[Math.round(p * 8) % 8], lp, up: [hh2(((tr - 6) % 24 + 24) % 24), hh2((tr + 6) % 24)] }; }
+    LM.moon = { name: L.ph[Math.round(p * 8) % 8], lp, up: [((tr - 6) % 24 + 24) % 24, (tr + 6) % 24] }; }
 }
 const circlePts = (cx, cy, r, n = 18) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * Math.PI * 2) * r, cy + Math.sin(i / n * Math.PI * 2) * r]);
 function updLedger(L, d) {
@@ -1359,27 +1397,27 @@ function updLedger(L, d) {
     for (const m of LM.temp) { const val = m.k === 'now' ? r.temp : m.val, y = LM.tempY(val), cold = val < 9; m.fillG.textContent = '';
       mk('path', { d: rgh([[m.x - 5.6, y], [m.x + 5.6, y], [m.x + 5.6, 84], [m.x - 5.6, 84]], 31 + m.x, .6, true), fill: cold ? PENCIL.cold : PENCIL.warm, opacity: .75, transform: 'translate(1.2 .8)' }, m.fillG);
       m.val_t.textContent = Math.round(val) + '°'; }
-    set('temp', L.tsent(w, t, Math.round(d.tmin), Math.round(d.tmax)), `${L.low} ${d.tmin.toFixed(1)}° · ${L.high} ${d.tmax.toFixed(1)}°`); }
+    set('temp', L.tsent(w, t, Math.round(d.tmin), Math.round(d.tmax)), L.tfact(d.tmin.toFixed(1), d.tmax.toFixed(1))); }
   /* wind */
   { const k = bfOf(r.wind), gu = r.gust - r.wind >= 12 ? Math.round(r.gust) : 0, cur = Math.round(hr / 3) % 8;
     LM.wind.forEach((f, i) => { f.o.setAttribute('stroke-width', i === cur ? 2.6 : 1.2); f.t.setAttribute('font-weight', i === cur ? 700 : 400); });
-    set('wind', L.wsent(L.bf[k], L.cmp[compassOf(r.dir)], gu), `${Math.round(r.wind)} ${L.unit} · ${L.bf[k]}, Beaufort ${k}`); }
+    set('wind', L.wsent(L.bf[k], L.cmp[compassOf(r.dir)], gu), L.wfact(Math.round(r.wind), Math.round(r.gust))); }
   /* rain */
   { const ws = wetSpan(state.day), hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24), tot = hrs.reduce((s, q) => s + q.precip, 0);
     LM.rcur.setAttribute('transform', `translate(${(12 + Math.floor(hr) * 13 + 4).toFixed(1)} 0)`);
-    set('rain', ws && tot >= .1 ? L.wet(String(ws[0]).padStart(2, '0') + ':00', String(ws[1]).padStart(2, '0') + ':00', tot < 1 ? tot.toFixed(1) : Math.round(tot)) : L.dry, `${tot.toFixed(1)} mm · ${r.precip.toFixed(1)} mm/h`); }
+    set('rain', ws && tot >= .1 ? L.wet(ws[0], ws[1], tot) : L.dry, L.rfact(tot.toFixed(1), r.precip.toFixed(1))); }
   /* sky and light */
   { const len = Math.round((d.set - d.rise) * 60), u = clampN((hr - d.rise) / (d.set - d.rise)), up = hr >= d.rise && hr <= d.set, hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24);
     LM.sunDot.setAttribute('cx', LM.skyX(hr).toFixed(1)); LM.sunDot.setAttribute('cy', (up ? LM.skyY - Math.sin(Math.PI * u) * 56 : LM.skyY).toFixed(1)); LM.sunDot.setAttribute('opacity', up ? 1 : .25);
-    let uvTxt = '', uvMax = 0, uvH = 0; hrs.forEach((q, i) => { if (q.uv != null && q.uv > uvMax) { uvMax = q.uv; uvH = i; } }); if (uvMax >= 3) uvTxt = L.uvs(Math.round(uvMax), hh2(uvH));
-    set('sky', L.daylight(hh2(d.rise), hh2(d.set), `${Math.floor(len / 60)} h ${len % 60} min`) + uvTxt, `${lang === 'es' ? 'Nubes' : 'Cloud'} ${Math.round(r.cover)}%`); }
+    let uvTxt = '', uvMax = 0, uvH = 0; hrs.forEach((q, i) => { if (q.uv != null && q.uv > uvMax) { uvMax = q.uv; uvH = i; } }); if (uvMax >= 3) uvTxt = L.uvs(Math.round(uvMax), uvH);
+    set('sky', L.daylight(d.rise, d.set, len) + uvTxt, L.skyNow(r.cover)); }
   /* air */
   if (DATA.air && $('sec-air')) { const pm = window.AIR_TEST ?? DATA.air[state.day * 24 + Math.floor(hr)]; $('sec-air').style.display = pm == null ? 'none' : '';
     if (pm != null) { LM.haze[0].setAttribute('opacity', Math.min(.92, pm / 18).toFixed(2)); LM.haze[1].setAttribute('opacity', Math.min(.7, pm / 40).toFixed(2));
       LM.airMark.setAttribute('transform', `translate(${LM.gx(pm).toFixed(1)} 0)`); LM.airMark.setAttribute('fill', pm <= 15 ? PENCIL.moss : PENCIL.warm);
       set('air', L.airs(pm / 15), L.airf(pm.toFixed(1))); } }
   /* moon */
-  set('night', `${LM.moon.name}, ${L.lit(LM.moon.lp)}`, L.up(LM.moon.up[0], LM.moon.up[1]) + ' (≈)');
+  set('night', LM.moon.name, `${L.lit(LM.moon.lp)} · ${L.up(LM.moon.up[0], LM.moon.up[1])}`);
 }
 function render(full) {
   if (!DATA) return;
