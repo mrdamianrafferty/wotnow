@@ -1043,6 +1043,18 @@ function dayKind(i) {
   if (rank[best] < 4 && d.wmax >= 40) best = 'wind';
   return best;
 }
+/* the hour that best shows what the day's icon promises: the middle of the hours that match its headline weather */
+function headlineHour(i) {
+  const d = DATA.days[i], k = dayKind(i), hs = [];
+  for (let h = Math.ceil(d.rise); h <= Math.floor(d.set); h++) { const r = DATA.hours[i * 24 + h]; if (k === 'wind' ? r.wind >= 30 : kindOf(r) === k) hs.push(h); }
+  return hs.length ? hs[Math.floor(hs.length / 2)] : 12;
+}
+/* hours with rain or snow on a day, as [first, last+1] */
+function wetSpan(i) {
+  let a = -1, b = -1;
+  for (let h = 0; h < 24; h++) { const r = DATA.hours[i * 24 + h]; if (r.precip >= .1 || r.snow > .05) { if (a < 0) a = h; b = h; } }
+  return a < 0 ? null : [a, b + 1];
+}
 const dayAmt = (h, d) => Math.min(smooth((h - (d.rise - .6)) / 1.2), smooth(((d.set + .6) - h) / 1.2));
 
 /* ---- drive the scene ---- */
@@ -1113,6 +1125,8 @@ function label(r) {
   $('tbtime').textContent = `${rel ? rel + ' · ' : ''}${wd}`; $('tbclock').textContent = `${hh}:${mm}`;
   const dd = DATA.days[state.day], hm = (v) => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
   $('tbnums').textContent = `${Math.round(r.temp)}°C · ${Math.round(r.wind)} km/h (${tt('gusts')} ${Math.round(r.gust)}) · ${tt('rain')} ${r.precip.toFixed(1)} mm/h · ${tt('cloud')} ${Math.round(r.cover)}% · ${tt('rise')} ${hm(dd.rise)}, ${tt('set')} ${hm(dd.set)} · ${Math.round(dd.tmin)}–${Math.round(dd.tmax)}°C`;
+  { const ws = wetSpan(state.day), k = kindOf(r), hh2 = (v) => String(v % 24).padStart(2, '0') + ':00';
+    if (ws && k !== 'rain' && k !== 'snow' && k !== 'storm') $('sub').textContent += ` · ${tt('rain')} ${hh2(ws[0])}–${hh2(ws[1])}`; }
   $('tbstatus').textContent = DATA.live ? tt('live') : tt('snap');
   $('hint').textContent = tt('hint'); $('tbnow').textContent = tt('now'); $('tbnumsb').textContent = tt('nums'); $('tbplay').textContent = playing ? tt('stop') : tt('play');
 }
@@ -1143,7 +1157,7 @@ function buildWeek() {
     const dt = new Date(d.date + 'T12:00'), name = new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(dt), we = [0, 6].includes(dt.getDay());
     const b = document.createElement('button');
     b.innerHTML = `<span class="wd${we ? ' we' : ''}">${name}</span><svg viewBox="0 0 28 28" width="30" height="30">${ICON[dayKind(i)]}</svg>`;
-    b.onclick = () => { stopPlay(); state.day = i; render(true); };
+    b.onclick = () => { stopPlay(); hideHint(); state.day = i; state.hour = i === DATA.nowDay ? DATA.nowHour : headlineHour(i); render(true); };
     w.appendChild(b);
   });
 }
