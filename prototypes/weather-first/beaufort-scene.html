@@ -497,7 +497,7 @@
       </div>
       <div class="row">
         <button id="ramp">▶ Ramp 0 → 12</button>
-        <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option><option value="gent">Comb-over gent</option><option value="frog">Frog</option></select>
+        <select id="who" title="Who is out walking"><option value="person">Person</option><option value="panda">Panda</option><option value="frog">Frog</option></select>
         <select id="lang"><option value="en">English</option><option value="es">Español</option></select>
         <label style="gap:6px;align-items:center"><input id="reduce" type="checkbox"> reduce motion</label>
       </div>
@@ -958,6 +958,11 @@ const jumps = $('jumps');
 });
 $('kmh').oninput = apply; $('dir').oninput = apply;
 $('who').onchange = (e) => { svg.dataset.who = e.target.value; apply(); };
+/* The comb-over gent is kept in the code but left out of the launch UI. Open the page with ?who=gent to bring him back. */
+if (new URLSearchParams(location.search).get('who') === 'gent') {
+  const o = document.createElement('option'); o.value = 'gent'; o.textContent = 'Comb-over gent'; $('who').insertBefore(o, $('who').children[2] || null);
+  $('who').value = 'gent'; svg.dataset.who = 'gent'; apply();
+}
 $('lang').onchange = (e) => { lang = e.target.value; apply(); };
 $('reduce').onchange = (e) => document.body.classList.toggle('reduce', e.target.checked);
 
