@@ -104,6 +104,18 @@ Likely split: the **free tier runs on MET Norway** (free, attribution only) and 
 - Call volume matters most on the free tier, which is why the 1 km grid cache sits in front of MET Norway first.
 - Other suppliers slot in as one more function returning the same shape, as MET does today.
 
+### Marine data and tides (prototype, 2026-12-22)
+
+For coastal places the scene becomes a beach and the details gain a Sea section. What it uses and what it implies:
+
+- **Waves and sea temperature:** Open-Meteo's marine API (wave height, period and direction, sea surface temperature, sea level), the same paid plan. The prototype asks for it per place and caches it for 30 minutes.
+- **What counts as coastal:** the marine grid returns a point within 0.3 degrees (about 30 km) for the Sea section, and within 0.2 degrees (about 15 to 20 km) for the beach scene. It is a data test, not coastline geometry, so estuaries, bays and fjords can go either way and lakes never qualify. Worth a proper test across a spread of real places before launch.
+- **Tides:** real tide tables come from WorldTides (a paid per-call service). The prototype ships one fixed eight-day snapshot for Colunga, which stops being valid around 29 December 2026. Every other place falls back on the coarse model sea level, which is good enough for rising or falling but not for exact times.
+- **WorldTides licence:** the service's own terms say the data must not be used where anyone could come to harm, navigation included. The app already describes rather than advises, and the tide tag and Sea section should carry a plain "not for navigation" line.
+- **The API key must stay on the server.** The real app needs a tide proxy with caching per place, as with the forecast. Nothing in the prototype contains a key.
+- **Spring and neap tides** are worked out on the device from the moon phase, so they cost nothing.
+- **Not planned:** onshore and offshore wind. It needs the shoreline's facing direction per place, which means coastline data or hand entry, for one extra word.
+
 ### Other data calls
 
 - Place search uses Open-Meteo geocoding, which the paid plan covers. Search text is the only thing sent, never the saved places list.
@@ -115,6 +127,8 @@ To confirm before building: the plan's monthly call limit against projected use 
 ## 5. What is already done, and what the rebuild means
 
 Done in the prototype and worth keeping exactly: the sentence engine, the Beaufort wind scene and tuning, characters (person, panda, frog, with a hidden comb-over gent), outfits by temperature and rain, weather layers, day ribbon and scrubber, sun and moon arcs, moon face and harvest moon, washing line, cat, birds and bats, midnight full-moon werewolf, the plain-words details ledger, place search with saved places and caching.
+
+Also done since: the **beach scene** for coastal places (sea driven by the marine Beaufort sea states, sailing boats that run downwind at wind speed, a fishing boat that pitches and heaves with wave height, a tide that moves the waterline and uncovers rocks, the moon rising from the sea with a light path, and a mermaid in place of the werewolf), a plain wave word in the scrubber, a tide tag, and a wind arrow in the details.
 
 The rebuild is a port, not a redesign. The risky part is keeping the feel (timings, curves, the pencil look) identical, so the first milestone is visual parity checked side by side with the prototype, not new features.
 
@@ -135,7 +149,8 @@ Estimates assume focused work and are for a first TestFlight build, not launch.
 ## 7. Risks and open questions
 
 - **Performance on phones.** The scene has about 1,800 SVG elements and over 300 running animations. Desktop measurements show no slowdown, but a mid-range phone is the real test. Mitigation: pause everything while dragging (done), reduce animation count on low-power devices, respect reduced-motion.
-- **Spanish.** Clock phrasing and the plain wording need a native reviewer.
+- **Spanish.** Clock phrasing and the plain wording need a native reviewer, including the new sea, tide and wave words.
+- **Tide data cost and licence.** WorldTides is paid per call and not for navigation. Decide whether tide times ship at launch for every coast or only where cached cheaply, and add the "not for navigation" line.
 - **Provider terms and limits.** See section 4.
 - **Positioning.** Weather is crowded. The bet is that a calm, illustrated, plain-language app is different enough. A short test with real users on the preview link before step 3 would de-risk this cheaply.
 - **Monetisation** is not decided here: one-off price, a small tip jar (as in Go Daisy), or free with a paid tier are all possible. It affects the Open-Meteo plan sizing and the store listing, so decide before step 5.
