@@ -144,6 +144,18 @@ There is already one shared cache, and the cheapest plan is to use it properly, 
 6. **Fetch only what is shown.** Eight days covers the week strip. Request half-hourly heights only if the scene needs them; extremes alone are enough for the tag and the Sea sentence, and they are the smaller response. The prototype's curve uses heights, so decide before building.
 7. **Let usage decide the list.** Only cells someone has opened get fetched; the Findr ingest keeps its own list. Review spend by cell once a month and drop cells nobody opens.
 
+**Keeping bots from spending credits**
+
+What costs money is a cache miss, not a page view, so the controls sit on the miss path:
+
+1. **Only known coastal cells can be fetched.** A request snaps to its grid cell, and a cell not on the coastal list never triggers a WorldTides call.
+2. **The public route reads from `tide_cache` and does not buy.** Purchases happen in the server-side ingest or a protected fill route only.
+3. **Rate limit per IP** on any route that can still miss.
+4. **If a request looks automated, serve the last cached value and never fetch.** Use Vercel's bot detection (BotID) or a firewall rule to decide, and only on the route that could miss. The page is never refused. Tide predictions do not go stale the way a forecast does, so an older row is still correct for the times it covers. Serve the newest row for that cell, trimmed to the times still ahead. If the row has run out or the cell has none, return the Open-Meteo sea level marked approximate. Do not fetch for the suspected bot in either case.
+5. **No blanket challenge.** A site-wide bot challenge breaks our own server-to-server calls, crons, uptime checks and link previews unless each has a bypass, so use detection on the tide route and not a challenge page.
+
+User-agent matching alone is not enough, since a bot can send any browser string.
+
 **Expected cost.** Calls follow the number of coastal cells in use, at about two credits per cell per week, and not users, places or apps. For scale, the Findr ingest's 324 cells at that rate is roughly 650 credits a week, compared with about 7,600 a month at the old daily rate. Go Daisy and weather-first add only cells that Findr does not already cover. Please confirm these figures against the WorldTides dashboard before quoting them.
 
 **Care when changing keys.** A new key means old fine-grained rows expire and the first request in each cell misses once. The shared database needs explicit grants on anything a migration creates, so any new table or column carries its own. Go Daisy and Findr both depend on this table, so test both before merging.
