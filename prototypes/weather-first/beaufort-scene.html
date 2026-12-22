@@ -1769,7 +1769,7 @@ function buildLedger(L, d) {
 }
 const circlePts = (cx, cy, r, n = 18) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * Math.PI * 2) * r, cy + Math.sin(i / n * Math.PI * 2) * r]);
 function updLedger(L, d) {
-  const r = at(state.day, state.hour), hr = state.hour, set = (id, sent, facts) => { const a = $('sec-' + id); if (!a) return; a.querySelector('.ssent').textContent = sent; a.querySelector('.sfacts').textContent = facts; };
+  const r = at(state.day, state.hour), hr = state.hour, set = (id, sent, facts) => { const a = $('sec-' + id); if (!a) return; a.querySelector('.ssent').textContent = sent; a.querySelector('.sfacts').textContent = lang === 'es' ? String(facts).replace(/(\d)\.(\d)/g, '$1,$2') : facts; };
   /* temperature */
   { const t = Math.round(r.temp), w = L.tw[t < 1 ? 0 : t < 6 ? 1 : t < 11 ? 2 : t < 17 ? 3 : t < 24 ? 4 : 5];
     for (const m of LM.temp) { const val = m.k === 'now' ? r.temp : m.val, y = LM.tempY(val), cold = val < 9; m.fillG.textContent = '';
