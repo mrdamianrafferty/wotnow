@@ -1913,8 +1913,8 @@ function buildBeach() {
   h += '<g id="seaRows"></g>';
   { let gl = ''; const R = seeded(71);
     for (let i = 0; i < 13; i++) { const t = i / 12, y = HZ + 6 + t * 118, len = 10 + t * 46 + R() * 8, dx = (R() - .5) * (4 + t * 10);
-      gl += `<path class="glit" d="M${(94 + dx - len / 2).toFixed(1)} ${y.toFixed(1)} h${len.toFixed(1)}" stroke="#fdf6d8" stroke-width="${(2 + t * 2).toFixed(1)}" stroke-linecap="round" style="animation-delay:${(-R() * 2.6).toFixed(1)}s"/>`; }
-    $('moonGlit').innerHTML = `<g style="transform:translateX(var(--moonx,0px));opacity:calc(var(--night,0) * (1 - var(--cover,0)) * var(--moonv,1) * .85)">${gl}</g>`; }
+      gl += `<g style="opacity:clamp(0, calc((${SHORE} + var(--tideY,0) - 6 - ${y.toFixed(0)}) * .5), 1)"><path class="glit" d="M${(94 + dx - len / 2).toFixed(1)} ${y.toFixed(1)} h${len.toFixed(1)}" stroke="#fdf6d8" stroke-width="${(2 + t * 2).toFixed(1)}" stroke-linecap="round" style="animation-delay:${(-R() * 2.6).toFixed(1)}s"/></g>`; }
+    $('moonGlit').innerHTML = `<g style="transform:translateX(var(--moonx,0px));opacity:calc(var(--night,0) * (1 - var(--cover,0)) * var(--moonv,1) * .42)">${gl}</g>`; }
   h += `<rect y="${HZ}" width="360" height="270" fill="#fff" style="opacity:calc(var(--whs,0) * .6)"/><rect y="${HZ}" width="360" height="270" fill="#dfe8ea" style="opacity:var(--vis,0)"/>`;
   /* sailing boats: they really sail (see boatTick): downwind boats face right, the one beating upwind faces left and tacks */
   const sail = (id, hull) => `<g id="${id}"><g class="wrow-bob" style="animation-delay:${n1(-(id.charCodeAt(2) % 5) * .8)}s"><g class="rock"><g class="heel"><g id="${id}f">
