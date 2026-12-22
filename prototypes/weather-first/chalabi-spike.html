@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chalabi-style spike · sky, cottage, tree</title>
+<style>
+  /* SPIKE: the same drawing in two styles, so the difference is the style and nothing else.
+     "Heavy" is how the Beaufort scene looks now. "Chalabi" is thin wobbly pencil, colour laid in a little off the
+     line like gouache, paper grain, a hand face, and motion in steps instead of smooth easing. */
+  :root { --muted: #8a8174; --green: #3d6b4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #faf8f4; font-family: Georgia, serif; color: #2b2824; }
+  main { max-width: 460px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 12px; }
+  .card { border: 1px solid #e4ded3; border-radius: 18px; overflow: hidden; background: #fff; }
+  .cap { padding: 12px 18px 14px; border-top: 1px solid #eee8dc; }
+  .cap p { margin: 0; }
+  .cap .big { font-size: 24px; line-height: 1.2; }
+  .cap .small { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .controls { margin-top: 14px; display: grid; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; border: 1px solid #d8d1c4; background: #fff; cursor: pointer; }
+  button.on { background: #eaf3ec; border-color: var(--green); }
+  label { font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  input[type=range] { width: 100%; accent-color: var(--green); }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+  svg#s { display: block; width: 100%; height: auto; }
+  /* the two looks */
+  svg#s[data-style="heavy"] {
+    --ink:#2a2622; --ow:2.2; --fox:0px; --foy:0px; --grain:0; --halo:.55;
+    --sky-a:#bcd9ea; --sky-b:#eaf1ec; --hill1:#9fc3a2; --hill2:#b9d5a8; --hill3:#a9c79a;
+    --wall:#efe3cf; --chim:#c9b79b; --roof:#b8513d; --door:#7a5a3e; --glass:#ffd978;
+    --trunk:#6b4a33; --leafA:#3f8350; --leafB:#58a566; --sun:#f7d774; --cloud:#ffffff; --smoke:#d9dcdc; --tuft:#3f8350;
+  }
+  svg#s[data-style="chalabi"] {
+    --ink:#2b2824; --ow:1.1; --fox:2.6px; --foy:1.9px; --grain:.5; --halo:0;
+    --sky-a:#cfe0e3; --sky-b:#efe8dc; --hill1:#a9bf9a; --hill2:#c6d0a0; --hill3:#9db98e;
+    --wall:#f6e7a8; --chim:#d9c18a; --roof:#b4501a; --door:#a26a3c; --glass:#f1c84b;
+    --trunk:#8a6a48; --leafA:#3d6b4f; --leafB:#7ea163; --sun:#f1c84b; --cloud:#fbf8f1; --smoke:#e4ded3; --tuft:#3d6b4f;
+  }
+  .ln { fill: none; stroke: var(--ink); stroke-width: var(--ow); stroke-linecap: round; stroke-linejoin: round; }
+  .fl { transform: translate(var(--fox), var(--foy)); }
+  .halo { opacity: var(--halo); }
+  /* line boil: three slightly different wobbles of every line, swapped ~7 times a second */
+  .b0 { animation: bo0 .43s steps(1) infinite; }
+  .b1 { animation: bo1 .43s steps(1) infinite; }
+  .b2 { animation: bo2 .43s steps(1) infinite; }
+  @keyframes bo0 { 0% { visibility: visible } 33.3% { visibility: hidden } 100% { visibility: hidden } }
+  @keyframes bo1 { 0% { visibility: hidden } 33.3% { visibility: visible } 66.6% { visibility: hidden } 100% { visibility: hidden } }
+  @keyframes bo2 { 0% { visibility: hidden } 66.6% { visibility: visible } 100% { visibility: visible } }
+  svg#s[data-boil="off"] .b1, svg#s[data-boil="off"] .b2 { display: none; animation: none; }
+  svg#s[data-boil="off"] .b0 { animation: none; visibility: visible; }
+  /* motion in steps, like a flip-book, when Chalabi; smooth when heavy */
+  .crown { transform-box: view-box; transform-origin: 280px 276px; animation: sway var(--sp, 2.4s) var(--ease, steps(4, end)) infinite alternate; }
+  @keyframes sway { from { transform: rotate(calc(var(--sw, 1) * -1deg)); } to { transform: rotate(calc(var(--sw, 1) * 1deg)); } }
+  .cloud { animation: drift var(--cd, 80s) var(--cease, steps(70, end)) infinite; }
+  @keyframes drift { from { transform: translateX(-130px); } to { transform: translateX(430px); } }
+  .puff { animation: rise var(--pd, 3.4s) var(--ease, steps(6, end)) infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes rise { 0% { transform: translate(0, 0) scale(.5); opacity: .95; } 100% { transform: translate(var(--sl, 8px), -74px) scale(1.5); opacity: 0; } }
+  svg#s[data-style="heavy"] { --ease: ease-in-out; --cease: linear; }
+  body.reduce * { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation-play-state: paused !important; } }
+  .cap .big { font-family: var(--capfont, Georgia, serif); }
+  body[data-style="chalabi"] { --capfont: "Caveat", "Bradley Hand", "Segoe Print", "Chalkboard SE", cursive; }
+  body[data-style="chalabi"] .cap .big { font-weight: 700; font-size: 28px; }
+</style>
+</head>
+<body data-style="chalabi">
+<main>
+  <h1>Style spike · sky, cottage, tree</h1>
+  <div class="card">
+    <svg id="s" viewBox="0 0 360 440" data-style="chalabi" data-boil="on" role="img" aria-label="A cottage with a smoking chimney, an oak tree and clouds under a sun">
+      <defs>
+        <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--sky-a)"/><stop offset="1" style="stop-color:var(--sky-b)"/>
+        </linearGradient>
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/>
+          <feColorMatrix values="0 0 0 0 .30  0 0 0 0 .27  0 0 0 0 .23  0 0 0 1.5 -.62"/>
+        </filter>
+      </defs>
+      <g id="sky"></g>
+      <g id="back"></g>
+      <g id="front"></g>
+      <rect width="360" height="440" filter="url(#grain)" style="opacity:var(--grain);mix-blend-mode:multiply" pointer-events="none"/>
+    </svg>
+    <div class="cap">
+      <p class="big">Early morning showers, followed by a cloudy day</p>
+      <p class="small">14 km/h from the NW</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button id="bChal" class="on">Chalabi</button>
+      <button id="bHeavy">Heavy (current look)</button>
+      <label><input id="cBoil" type="checkbox" checked> line boil</label>
+      <label><input id="cReduce" type="checkbox"> freeze</label>
+    </div>
+    <label style="flex-direction:column;align-items:stretch">
+      <span style="display:flex;justify-content:space-between"><span>Wind</span><span id="wl">14 km/h</span></span>
+      <input id="wind" type="range" min="0" max="60" value="14">
+    </label>
+    <p class="note">The same drawing in both looks. Chalabi: thin pencil, colour laid a little off the line, paper grain, hand lettering, and motion in steps (smoke, clouds and the tree move like a flip-book while the lines re-wobble about 7 times a second). The wobble is drawn once at startup in three variants and swapped, so nothing is recomputed per frame.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const svg = $('s');
+
+/* seeded wobble, as in lib/godaisy/conditions/pencil.ts */
+function rng(seed) { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rough(pts, seed, amp, closed) {
+  const r = rng(seed), out = [], P = closed ? [...pts, pts[0]] : pts;
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10));
+    for (let j = 0; j < n; j++) { const t = j / n; out.push([a[0] + (b[0] - a[0]) * t + (r() - .5) * amp, a[1] + (b[1] - a[1]) * t + (r() - .5) * amp]); }
+  }
+  const l = P[P.length - 1]; out.push([l[0] + (r() - .5) * amp, l[1] + (r() - .5) * amp]);
+  return 'M' + out.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + (closed ? ' Z' : '');
+}
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+let seedN = 10;
+/* one shape = fill (laid in slightly off the line) + three wobbles of its outline, drawn in painter's order */
+function shape(parent, pts, colour, o = {}) {
+  const g = el('g', {}, parent), sd = (seedN += 7), amp = o.amp ?? .9, closed = o.closed !== false;
+  if (colour) el('path', { class: 'fl', d: rough(pts, sd * 131 + 5, o.fillAmp ?? 1.1, true), style: 'fill:' + colour }, g);
+  if (o.line !== false) for (let v = 0; v < 3; v++) {
+    const p = el('path', { class: 'ln b' + v, d: rough(pts, sd * 977 + v * 31, amp, closed) }, g);
+    const st = []; if (o.lw) st.push('stroke-width:calc(var(--ow)*' + o.lw + ')'); if (o.stroke) st.push('stroke:' + o.stroke); if (st.length) p.setAttribute('style', st.join(';'));
+  }
+  return g;
+}
+const line = (parent, pts, o = {}) => shape(parent, pts, null, { ...o, closed: false });
+function blob(cx, cy, rx, ry, o = {}) {
+  const n = Math.max(14, Math.round(Math.PI * (rx + ry) / 6)), k = o.k || 5, b = o.bump ?? .08, ph = o.ph || 0, r = rng((o.seed || 1) * 7 + 3), pts = [];
+  for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, m = 1 + b * Math.sin(k * t + ph) + (r() - .5) * .03; pts.push([cx + Math.cos(t) * rx * m, cy + Math.sin(t) * ry * m]); }
+  return pts;
+}
+const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+function hill(fn, bottom) { const p = []; for (let x = -4; x <= 364; x += 6) p.push([x, fn(x)]); p.push([364, bottom], [-4, bottom]); return p; }
+
+/* ---- sky ---- */
+const sky = $('sky'), back = $('back'), front = $('front');
+el('rect', { width: 360, height: 440, fill: 'url(#skyg)' }, sky);
+const sun = el('g', {}, sky);
+el('circle', { class: 'halo', cx: 288, cy: 74, r: 40, fill: '#fff3c4' }, sun);
+shape(sun, blob(288, 74, 24, 24, { bump: .03, k: 4, seed: 3 }), 'var(--sun)', { amp: .8 });
+[[0, 58, 1], [1, 112, .8], [2, 150, 1.1]].forEach(([i, y, sc]) => {
+  const c = el('g', { class: 'cloud', style: `--cd:${[78, 120, 64][i]}s; animation-delay:${[-20, -70, -44][i]}s` }, sky);
+  const g = el('g', { transform: `translate(0 ${y}) scale(${sc})` }, c);
+  shape(g, blob(-26, 8, 24, 14, { bump: .1, k: 4, seed: 11 + i }), 'var(--cloud)');
+  shape(g, blob(30, 8, 26, 14, { bump: .1, k: 5, seed: 21 + i }), 'var(--cloud)');
+  shape(g, blob(2, -2, 32, 20, { bump: .12, k: 6, seed: 31 + i }), 'var(--cloud)');
+});
+
+/* ---- land ---- */
+shape(back, hill((x) => 262 + 22 * Math.sin(x / 58 + 1), 444), 'var(--hill1)');
+shape(back, hill((x) => 304 + 13 * Math.sin(x / 45 + 2.2), 444), 'var(--hill2)');
+
+/* ---- cottage ---- */
+const house = el('g', {}, back);
+shape(house, rect(166, 244, 16, 36), 'var(--chim)');
+shape(house, rect(96, 290, 104, 54), 'var(--wall)');
+shape(house, [[84, 294], [148, 242], [212, 294]], 'var(--roof)', { amp: .8 });
+[[112, 276, 160], [104, 285, 188]].forEach(([x1, y, x2], i) => line(house, [[x1 + 8, y], [x2 - 14, y]], { lw: .7, amp: .6 }));
+shape(house, rect(140, 312, 21, 32), 'var(--door)');
+shape(house, blob(155, 330, 1.6, 1.6, { bump: 0, seed: 2 }), 'var(--ink)', { lw: .5 });
+shape(house, rect(108, 306, 20, 20), 'var(--glass)', { amp: .6 });
+line(house, [[118, 306], [118, 326]], { lw: .7, amp: .4 }); line(house, [[108, 316], [128, 316]], { lw: .7, amp: .4 });
+/* smoke */
+const smoke = el('g', {}, back);
+for (let i = 0; i < 4; i++) {
+  const g = el('g', { class: 'puff', style: `animation-delay:${-i * .85}s` }, smoke);
+  shape(g, blob(174, 240, 6, 5, { bump: .18, k: 4, seed: 40 + i }), 'var(--smoke)', { amp: .6, lw: .8 });
+}
+
+/* ---- the near ground, tufts ---- */
+const fy = (x) => 350 + 8 * Math.sin(x / 38);
+shape(front, hill(fy, 444), 'var(--hill3)');
+{ const r = rng(77); for (let i = 0; i < 22; i++) { const x = 6 + r() * 348, y = fy(x) + 6 + r() * 26; for (let j = -1; j <= 1; j++) line(front, [[x + j * 2, y], [x + j * 5 + (r() - .5) * 3, y - 8 - r() * 6]], { lw: .8, amp: .5, stroke: 'var(--tuft)' }); } }
+
+/* ---- the oak ---- */
+const tree = el('g', {}, front);
+shape(tree, [[270, 362], [275, 332], [273, 300], [268, 272], [276, 262], [286, 262], [294, 272], [291, 300], [293, 332], [298, 362]], 'var(--trunk)');
+shape(tree, [[272, 292], [262, 272], [240, 248], [235, 254], [255, 278], [268, 300]], 'var(--trunk)', { amp: .6 });
+shape(tree, [[292, 290], [300, 272], [326, 250], [331, 256], [306, 280], [296, 300]], 'var(--trunk)', { amp: .6 });
+const crown = el('g', { class: 'crown' }, tree);
+[[284, 222, 30, 'A'], [254, 236, 23, 'A'], [316, 238, 24, 'A'], [270, 204, 23, 'B'], [302, 206, 25, 'B'], [240, 252, 17, 'B'], [330, 254, 17, 'B'], [284, 184, 19, 'B'], [262, 254, 19, 'B'], [306, 256, 19, 'B'], [284, 236, 20, 'B']].forEach(([x, y, r, c], i) => {
+  shape(crown, blob(x, y, r, r * .9, { bump: .13, k: 6, ph: i, seed: 60 + i }), c === 'A' ? 'var(--leafA)' : 'var(--leafB)', { amp: .8 });
+});
+
+/* ---- controls ---- */
+function setWind(k) {
+  $('wl').textContent = k + ' km/h';
+  svg.style.setProperty('--sw', (.6 + k * .12).toFixed(2));
+  svg.style.setProperty('--sp', Math.max(.55, 3 - k * .04).toFixed(2) + 's');
+  svg.style.setProperty('--sl', Math.round(k * 1.3) + 'px');
+  svg.style.setProperty('--pd', Math.max(1.6, 3.6 - k * .03).toFixed(2) + 's');
+  document.querySelectorAll('.cloud').forEach((c, i) => c.style.setProperty('--cd', Math.max(14, ([78, 120, 64][i]) * (1 - k / 80)).toFixed(0) + 's'));
+}
+function setStyle(s) {
+  svg.dataset.style = s; document.body.dataset.style = s;
+  $('bChal').classList.toggle('on', s === 'chalabi'); $('bHeavy').classList.toggle('on', s === 'heavy');
+  $('cBoil').checked = s === 'chalabi'; svg.dataset.boil = s === 'chalabi' ? 'on' : 'off';
+}
+$('bChal').onclick = () => setStyle('chalabi');
+$('bHeavy').onclick = () => setStyle('heavy');
+$('cBoil').onchange = (e) => { svg.dataset.boil = e.target.checked ? 'on' : 'off'; };
+$('cReduce').onchange = (e) => document.body.classList.toggle('reduce', e.target.checked);
+$('wind').oninput = (e) => setWind(+e.target.value);
+setWind(14);
+})();
+</script>
+</body>
+</html>
