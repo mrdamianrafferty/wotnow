@@ -156,7 +156,8 @@
 
   /* the beach: shown instead of the cottage, trees and washing line at a coast */
   .bch { display: none; }
-  svg.beach #flyers .fly:not(.once) { display: none; }
+  svg.beach #flyers .fly:not(.once):not(.sfly) { display: none; }
+  svg:not(.beach) #flyers .sfly { display: none !important; }
   #tideTag text, #waveTag text { font: 700 10px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #2a2622; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
   .pen { transform-box: fill-box; transform-origin: 0 50%; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
   .bchtop { display: none; } svg.beach .bchtop { display: inline; }
@@ -203,6 +204,8 @@
     94%  { opacity: 1; }
     100% { transform: translate(var(--x1, 420px), calc(var(--y) + var(--dy))) rotate(var(--r)); opacity: 0; }
   }
+  .flap { transform-box: fill-box; transform-origin: 50% 100%; animation: flap .5s ease-in-out infinite alternate; }
+  @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.55); } }
   .once { animation-iteration-count: 1; animation-fill-mode: forwards; animation-timing-function: cubic-bezier(.3,.1,.5,1); animation-duration: 3.4s; }
 
   /* HER — one cast member, many poses. The pose is data-pose on the svg root. */
@@ -932,6 +935,13 @@ function params(kmh) {
     leaves: kmh < 12 ? 0 : Math.round(Math.min(14, 1 + (kmh - 12) / 3.4)),
     twigs: kmh < 62 ? 0 : Math.round(Math.min(8, 1 + (kmh - 62) / 7)),
     slates: kmh < 75 ? 0 : Math.round(Math.min(6, 1 + (kmh - 75) / 10)),
+    weed: kmh < 29 ? 0 : Math.round(Math.min(8, 1 + (kmh - 29) / 9)),
+    gull: kmh < 12 || kmh >= 62 ? 0 : (kmh < 35 ? 1 : 2),
+    gullB: kmh < 62 ? 0 : (kmh < 89 ? 1 : kmh < 110 ? 2 : 3),
+    sheet: kmh < 75 ? 0 : Math.round(Math.min(12, 2 + (kmh - 75) / 4)),
+    umbr: kmh < 89 ? 0 : (kmh < 108 ? 1 : 2),
+    buoy: kmh < 96 ? 0 : (kmh < 112 ? 1 : 2),
+    crab: kmh < 103 ? 0 : 1, fish: kmh < 110 ? 0 : 1, flop: kmh < 118 ? 0 : 1,
     poplarDown: kmh >= 89,
     boughBroken: kmh >= 103,
   };
@@ -1057,7 +1067,7 @@ for (let i = 0; i < 22; i++) {
 /* things the wind carries. Leaves and twigs leave the oak; slates leave the roof. */
 const flyers = document.getElementById('flyers');
 const leafCols = ['#c98a2b', '#b4553a', '#7a9a3c', '#d6a93a', '#9a6a2c'];
-const flyEls = { leaf: [], twig: [], slate: [] };
+const flyEls = { leaf: [], twig: [], slate: [], weed: [], gull: [], gullB: [], sheet: [], umbr: [], buoy: [], crab: [], fish: [], flop: [] };
 for (let i = 0; i < 14; i++) {
   const g = el('g', { class: 'fly', style: `--x0:${(20 + rnd() * 80).toFixed(0)}px; --y:${(215 + rnd() * 75).toFixed(0)}px; --dy:${(-30 + rnd() * 110).toFixed(0)}px; --r:${(360 + rnd() * 720).toFixed(0)}deg; --fd:${(-rnd() * 6).toFixed(2)}s; display:none` }, flyers);
   el('use', { href: '#leafshape', fill: leafCols[i % leafCols.length] }, g); flyEls.leaf.push(g);
@@ -1069,6 +1079,32 @@ for (let i = 0; i < 8; i++) {
 for (let i = 0; i < 6; i++) {
   const g = el('g', { class: 'fly', style: `--x0:${(130 + rnd() * 90).toFixed(0)}px; --y:${(262 + rnd() * 34).toFixed(0)}px; --dy:${(60 + rnd() * 90).toFixed(0)}px; --r:${(180 + rnd() * 540).toFixed(0)}deg; --fd:${(-rnd() * 4).toFixed(2)}s; display:none` }, flyers);
   el('rect', { x: -7, y: -3, width: 14, height: 6, fill: '#b4553a', stroke: INK, 'stroke-width': 1.2 }, g); flyEls.slate.push(g);
+}
+
+/* things the sea sends up, on the beach only: kelp from a fresh breeze, gulls (gliding, then beaten backwards), sheets of spray, then the umbrella, lifebuoy, crab, flatfish and a flip-flop at the top of the scale */
+{ const sf = (kind, n, mk, ex = '') => { for (let i = 0; i < n; i++) {
+    const g = el('g', { class: 'fly sfly', style: `--x0:${(-20 + rnd() * 90).toFixed(0)}px; ${ex}--fd:${(-rnd() * 6).toFixed(2)}s; display:none` }, flyers);
+    mk(g, i); flyEls[kind].push(g); } };
+  const yy = (a, b) => `--y:${(a + rnd() * (b - a)).toFixed(0)}px; `;
+  sf('weed', 8, (g, i) => { el('path', { d: 'M0 0 q5 -6 10 0 t10 0 t10 0 t8 -3', stroke: i % 2 ? '#4f6b3a' : '#6b7a3a', 'stroke-width': 2.6, fill: 'none', 'stroke-linecap': 'round' }, g); el('path', { d: 'M8 -2 q2 -6 5 -7', stroke: '#4f6b3a', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, g); },
+     '--dy:' + 0 + 'px; --r:' + 540 + 'deg; ' + yy(215, 300));
+  const gullMk = (back) => (g) => { const f = el('g', { transform: back ? 'scale(-1 1)' : '' }, g);
+    el('g', { class: 'flap', style: `animation-duration:${back ? .16 : .55}s` }, f).innerHTML = `<path d="M-10 0 q5 -7 10 0 q5 -7 10 0" stroke="${INK}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    el('ellipse', { cx: 0, cy: 1.5, rx: 3.2, ry: 1.8, fill: '#f4f1e8', stroke: INK, 'stroke-width': 1 }, f); el('path', { d: 'M3 1 l3 .4', stroke: '#d9992b', 'stroke-width': 1.3, 'stroke-linecap': 'round' }, f); };
+  sf('gull', 2, gullMk(false), '--fdur:9s; --dy:-14px; --r:-4deg; ' + yy(70, 160));
+  sf('gullB', 3, gullMk(true), '--fdur:7s; --dy:12px; --r:10deg; ' + yy(80, 190));
+  sf('sheet', 12, (g) => { el('path', { d: `M0 0 h${(30 + rnd() * 30).toFixed(0)}`, stroke: '#f4f7f6', 'stroke-width': 1.7, opacity: .65, 'stroke-linecap': 'round' }, g); },
+     '--dy:6px; --r:0deg; ' + yy(190, 330));
+  sf('umbr', 2, (g) => { el('path', { d: 'M-11 0 a11 9 0 0 1 22 0 z', fill: '#d9534f', stroke: INK, 'stroke-width': 1.2 }, g); el('path', { d: 'M-4 0 a4 9 0 0 1 8 0', fill: '#f4f1e8', stroke: 'none' }, g); el('path', { d: 'M0 0 v14 q0 3 3 3', stroke: INK, 'stroke-width': 1.4, fill: 'none', 'stroke-linecap': 'round' }, g); },
+     '--dy:-80px; --r:1080deg; ' + yy(260, 330));
+  sf('buoy', 2, (g) => { el('circle', { r: 6.5, fill: 'none', stroke: '#f4f1e8', 'stroke-width': 4.4 }, g); el('circle', { r: 6.5, fill: 'none', stroke: '#d9534f', 'stroke-width': 4.4, 'stroke-dasharray': '5 5.1' }, g); el('circle', { r: 8.7, fill: 'none', stroke: INK, 'stroke-width': .9 }, g); el('circle', { r: 4.3, fill: 'none', stroke: INK, 'stroke-width': .9 }, g); },
+     '--dy:-60px; --r:900deg; ' + yy(250, 320));
+  sf('crab', 1, (g) => { el('ellipse', { rx: 7, ry: 4.6, fill: '#d2562e', stroke: INK, 'stroke-width': 1.1 }, g); el('circle', { cx: -9, cy: -4, r: 2.8, fill: '#d2562e', stroke: INK, 'stroke-width': 1 }, g); el('circle', { cx: 9, cy: -4, r: 2.8, fill: '#d2562e', stroke: INK, 'stroke-width': 1 }, g); el('path', { d: 'M-6 4 l-4 4 M-3 5 l-2 5 M3 5 l2 5 M6 4 l4 4 M-2 -4 v-4 M2 -4 v-4', stroke: INK, 'stroke-width': 1.1, fill: 'none', 'stroke-linecap': 'round' }, g); },
+     '--dy:-90px; --r:700deg; ' + yy(270, 330));
+  sf('fish', 1, (g) => { el('path', { d: 'M-11 0 q6 -7 14 0 q-8 7 -14 0 z M3 0 l8 -5 v10 z', fill: '#7aa0b8', stroke: INK, 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, g); el('circle', { cx: -6, cy: -1, r: 1.1, fill: INK }, g); },
+     '--dy:-100px; --r:840deg; ' + yy(250, 320));
+  sf('flop', 1, (g) => { el('ellipse', { rx: 4.6, ry: 9, fill: '#e8a23a', stroke: INK, 'stroke-width': 1.1 }, g); el('path', { d: 'M0 -6 L-3 2 M0 -6 L3 2', stroke: '#4a6fa5', 'stroke-width': 1.5, fill: 'none', 'stroke-linecap': 'round' }, g); },
+     '--dy:-120px; --r:1500deg; ' + yy(270, 340));
 }
 /* her umbrella and her hat go once, when the wind crosses force 8 */
 const goneUmbrella = el('g', { class: 'fly once', style: '--y:330px; --dy:-110px; --r:900deg; --x0:280px; --x1:620px; animation-name:none; display:none' }, flyers);
@@ -1139,6 +1175,7 @@ function apply() {
   applyWeather();
   const show = (arr, n) => arr.forEach((g, i) => { g.style.display = i < n ? '' : 'none'; });
   show(flyEls.leaf, p.leaves); show(flyEls.twig, p.twigs); show(flyEls.slate, p.slates);
+  for (const k of ['weed', 'gull', 'gullB', 'sheet', 'umbr', 'buoy', 'crab', 'fish', 'flop']) show(flyEls[k], p[k]);
   $('fall').classList.toggle('down', p.poplarDown);
   $('bR').classList.toggle('broken', p.boughBroken);
 
