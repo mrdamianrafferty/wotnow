@@ -1610,7 +1610,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               try { res.setHeader('X-Tide-Source', 'worldtides'); } catch { /* noop */ }
             }
           } else {
-            const wtData = await fetchWorldTides(sgLat, sgLon, 7);
+            const wtData = await fetchWorldTides(sgLat, sgLon, 7, { refreshDays: 7 }); // fetch-ahead: 2 credits a week per place, not 1 a day
             if (wtData) {
               worldTidesCache.set(tideCacheKey, { ts: Date.now(), data: wtData });
               if (wtData.extremes && Array.isArray(wtData.extremes)) {

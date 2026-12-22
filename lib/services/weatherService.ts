@@ -2152,13 +2152,23 @@ export interface WorldTidesResponse {
  * @param lat Latitude
  * @param lon Longitude
  * @param days Number of days to fetch (default 7)
+ * @param options.refreshDays Fetch-ahead mode. Tide extremes are harmonic predictions, so
+ *   re-buying them daily is wasted credit. When > 0, fetch `days + refreshDays` (2 credits),
+ *   reuse the cached row for `refreshDays`, and drop past extremes on read so the caller still
+ *   sees at least `days` ahead. Same behaviour as the Findr ingest in godaisy-core (PR #197).
+ *   Default (0) is the daily behaviour.
  * @returns WorldTides response with extremes array
  */
 async function fetchWorldTides(
   lat: number,
   lon: number,
-  days: number = 7
+  days: number = 7,
+  options: { refreshDays?: number } = {}
 ): Promise<WorldTidesResponse | null> {
+  const refreshDays = Math.max(0, Math.floor(options.refreshDays ?? 0));
+  const fetchDays = days + refreshDays;
+  const ttlMs = (refreshDays > 0 ? refreshDays : 1) * 24 * 60 * 60 * 1000;
+
   const WORLDTIDES_API_KEY = process.env.WORLDTIDES_API_KEY;
 
   if (!WORLDTIDES_API_KEY) {
@@ -2175,13 +2185,21 @@ async function fetchWorldTides(
     // **PHASE 2.1: Check cache first**
     const supabase = getSupabaseServerClient();
 
-    const { data: cachedData, error: cacheError } = await supabase
+    const oldestStart = new Date(Date.now() - refreshDays * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .split('T')[0];
+
+    let cacheQuery = supabase
       .from('tide_cache')
       .select('extremes, datum, expires_at')
       .eq('lat_bucket', latBucket)
       .eq('lon_bucket', lonBucket)
-      .eq('start_date', startDate)
-      .eq('days', days)
+      .eq('days', fetchDays);
+    cacheQuery = refreshDays > 0
+      ? cacheQuery.gte('start_date', oldestStart) // a row fetched up to refreshDays ago still covers today
+      : cacheQuery.eq('start_date', startDate);
+
+    const { data: cachedData, error: cacheError } = await cacheQuery
       .gte('expires_at', new Date().toISOString()) // Not expired
       .order('cached_at', { ascending: false })
       .limit(1)
@@ -2195,8 +2213,12 @@ async function fetchWorldTides(
         expires_at: cachedData.expires_at,
       });
 
+      const nowSec = Math.floor(Date.now() / 1000);
+      const cachedExtremes = cachedData.extremes as WorldTidesExtreme[];
       return {
-        extremes: cachedData.extremes as WorldTidesExtreme[],
+        extremes: refreshDays > 0
+          ? cachedExtremes.filter((e) => e.dt >= nowSec) // a fetch-ahead row starts days ago; the daily path starts at now
+          : cachedExtremes,
         datum: cachedData.datum || 'CD',
       };
     }
@@ -2217,7 +2239,7 @@ async function fetchWorldTides(
     // Use start/length for best practice and test compatibility
     const now = Math.floor(Date.now() / 1000); // Unix timestamp (seconds)
     url.searchParams.set('start', String(now));
-    url.searchParams.set('length', String(days * 86400));
+    url.searchParams.set('length', String(fetchDays * 86400));
     url.searchParams.set('datum', 'CD');
     url.searchParams.set('localtime', '');
     url.searchParams.set('key', WORLDTIDES_API_KEY);
@@ -2231,7 +2253,7 @@ async function fetchWorldTides(
           'User-Agent': 'WotNow/1.0',
         },
       },
-      JSON.stringify({ days })
+      JSON.stringify({ days: fetchDays })
     );
 
     if (!response.ok) {
@@ -2248,7 +2270,7 @@ async function fetchWorldTides(
 
     // **PHASE 2.1: Store in cache for future requests**
     try {
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(); // 24 hours from now
+      const expiresAt = new Date(Date.now() + ttlMs).toISOString(); // 24h by default, refreshDays in fetch-ahead mode
 
       await supabase
         .from('tide_cache')
@@ -2257,7 +2279,7 @@ async function fetchWorldTides(
             lat_bucket: latBucket,
             lon_bucket: lonBucket,
             start_date: startDate,
-            days,
+            days: fetchDays,
             extremes: data.extremes,
             datum: data.datum || 'CD',
             expires_at: expiresAt,

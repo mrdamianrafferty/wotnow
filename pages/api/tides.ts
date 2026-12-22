@@ -110,7 +110,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ success: true, data: items, source: 'worldtides', cached: true });
   }
   
-  const wtData = await fetchWorldTides(latNum, lonNum, 7);
+  const wtData = await fetchWorldTides(latNum, lonNum, 7, { refreshDays: 7 }); // fetch-ahead: 2 credits a week per place, not 1 a day
   if (wtData && wtData.extremes && wtData.extremes.length > 0) {
     worldTidesCache.set(wtKey, { ts: now, data: wtData });
     console.log('✅ [Tides] Using WorldTides (FREE)');
