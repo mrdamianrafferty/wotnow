@@ -1994,7 +1994,8 @@ function seaScene() {
   { const nt = nextTide(state.day, state.hour), tg = $('tideTag'), hh = (x) => { const m = Math.round(x * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
     tg.style.display = nt ? '' : 'none';
     if (nt) { const txt = nt.up ? pl(`▲ Tide rising · high ${hh(nt.at)}`, `▲ Marea subiendo · pleamar ${hh(nt.at)}`) : pl(`▼ Tide falling · low ${hh(nt.at)}`, `▼ Marea bajando · bajamar ${hh(nt.at)}`); $('tideTxt').textContent = txt; $('tideBox').setAttribute('width', Math.max(120, txt.length * 5.6 + 18).toFixed(0)); $('tideTxt').setAttribute('x', (Math.max(120, txt.length * 5.6 + 18) / 2).toFixed(0)); } }
-  { const t = $('tbwaves'); if (t) t.textContent = pl(`🌊 Waves ${h.toFixed(1)} m · ${Math.round(per)} s`, `🌊 Olas ${h.toFixed(1).replace('.', ',')} m · ${Math.round(per)} s`); }
+  { const t = $('tbwaves'); if (t) { const wi = [.1, .5, 1.25, 2.5, 4, 6].filter((x) => h >= x).length;
+    t.textContent = '🌊 ' + pl(['Flat calm', 'Smooth sea', 'Small waves', 'Moderate waves', 'Rough waves', 'Very rough waves', 'Huge waves'][wi], ['Mar en calma', 'Mar llana', 'Olas pequeñas', 'Olas moderadas', 'Olas fuertes', 'Olas muy fuertes', 'Olas enormes'][wi]); } }
   const key = Math.round(F) + '|' + Math.round(per); if (key !== seaKey) { seaKey = key; buildSeaRows(Math.round(F), per); }
 }
 window.seaScene = seaScene;
