@@ -1382,7 +1382,7 @@ async function load(id) {
     .then((r) => r.ok ? r.json() : null).then((a) => { if (a && a.hourly && DATA && DATA.stamp) { DATA.air = a.hourly.pm2_5; render(false); } }).catch(() => {});
   /* the sea: waves, water temperature and tide level. Only places near a coast get an answer. Cached like the forecast. */
   if (live) {
-    const sk = 'wf.sea.' + id, sc = store.get(sk), useSea = (m) => { if (m && m.hourly && DATA && DATA.stamp && Math.abs(m.latitude - lat) < .3 && Math.abs(m.longitude - lon) < .3 && m.hourly.wave_height && m.hourly.wave_height.some((x) => x != null)) { DATA.sea = m.hourly; render(false); } };
+    const sk = 'wf.sea.' + id, sc = store.get(sk), useSea = (m) => { if (m && m.hourly && DATA && DATA.stamp && Math.abs(m.latitude - lat) < .3 && Math.abs(m.longitude - lon) < .3 && m.hourly.wave_height && m.hourly.wave_height.some((x) => x != null)) { DATA.sea = m.hourly; DATA.seaGap = Math.max(Math.abs(m.latitude - lat), Math.abs(m.longitude - lon)); render(false); } };
     if (sc && Date.now() - sc.t < 30 * 60e3) useSea(sc.j);
     else fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature,sea_level_height_msl&forecast_days=7&timezone=auto`)
       .then((r) => r.ok ? r.json() : null).then((m) => { if (m) { store.set(sk, { t: Date.now(), j: m }); useSea(m); } }).catch(() => { if (sc) useSea(sc.j); });
@@ -1857,7 +1857,7 @@ const MERMAID = `<circle cx="92" cy="206" r="9" fill="#14131a"/><g fill="#14131a
    F0 mirror · F1 scale-like ripples, no foam · F2 glassy wavelets · F3 crests begin to break, scattered white horses · F4 fairly frequent white horses
    F5 many white horses, some spray · F6 foam crests everywhere, spray · F7 sea heaps up, foam in streaks · F8 well-marked streaks, spindrift
    F9 dense streaks, crests topple, spray · F10 sea looks white · F11 patches of foam everywhere · F12 air full of foam and spray */
-const HZ = 200, SHORE = 366;
+const HZ = 200, SHORE = 366, BEACH_GAP = .2;
 const tab = (x, t) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const a = t[i - 1], b = t[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return t[t.length - 1][1]; };
 const beaufortF = (kmh) => Math.pow(Math.max(0, kmh) / 3.6 / .836, 2 / 3);
 const SEA_T = {
@@ -1964,7 +1964,8 @@ BOATS.forEach((b) => { b.y0 = b.y; });
 let seaKey = '';
 function seaScene() {
   const svg = $('scene'), btn = $('groundBtn'); if (!DATA) return;
-  const coastal = !!DATA.sea, want = coastal && store.get('wf.ground') !== 'cottage';
+  /* the Sea section accepts a marine grid point within 0.3° (~30 km); the beach scene only within 0.2° (~15-20 km), so nowhere inland shows a beach it cannot see */
+  const coastal = !!DATA.sea && (DATA.seaGap == null || DATA.seaGap <= BEACH_GAP), want = coastal && store.get('wf.ground') !== 'cottage';
   btn.style.display = coastal ? '' : 'none'; btn.textContent = want ? pl('🏡 Cottage', '🏡 Casa') : pl('🌊 Beach', '🌊 Playa');
   svg.classList.toggle('beach', want); if ($('waveTag')) $('waveTag').style.display = want ? '' : 'none'; if (!want) return;
   buildBeach();
