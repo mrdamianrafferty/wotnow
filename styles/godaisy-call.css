@@ -1353,12 +1353,12 @@ h1.call-setup-question, h1.call-verdict { margin-block: 0; }
 }
 .gd-drawn-say {
   margin: 2px 0 6px;
-  font-family: var(--call-font-hand), 'Comic Sans MS', cursive; font-weight: 700;
+  font-family: var(--call-font-hand), system-ui, sans-serif; font-weight: 700;
   font-size: 28px; line-height: 1.05; color: var(--call-sk-ink);
   text-wrap: balance;
 }
 .gd-drawn-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gd-drawn-svg text { font-family: var(--call-font-hand), 'Comic Sans MS', cursive; }
+.gd-drawn-svg text { font-family: var(--call-font-hand), system-ui, sans-serif; }
 .gd-drawn-facts {
   margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px;
   font-size: var(--call-caption); color: var(--call-ink-4); font-variant-numeric: tabular-nums;

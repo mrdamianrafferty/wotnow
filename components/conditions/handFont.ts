@@ -15,5 +15,5 @@ export const caveat = Caveat({
   // pay to preload it. The browser fetches it the first time text needs it.
   preload: false,
   variable: '--call-font-hand',
-  fallback: ['Comic Sans MS', 'cursive'],
+  fallback: ['system-ui', 'sans-serif'],
 });
