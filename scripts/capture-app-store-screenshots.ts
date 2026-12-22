@@ -154,7 +154,7 @@ function composeHtml(caption: string, screen: Buffer): string {
 @font-face{font-family:'Daisy Serif';src:url(data:font/woff2;base64,${font('DaisySerif-Bold.woff2')}) format('woff2');font-weight:700}
 html,body{margin:0;width:${DEVICE.canvas.width}px;height:${DEVICE.canvas.height}px;overflow:hidden;background:#faf8f5}
 .cap{position:absolute;display:flex;align-items:center}
-.cap p{margin:0;font-family:'Caveat',cursive;font-weight:700;line-height:1.02;color:#2b2824;text-wrap:balance}
+.cap p{margin:0;font-family:'Caveat',system-ui,sans-serif;font-weight:700;line-height:1.02;color:#2b2824;text-wrap:balance}
 .brand{position:absolute;font-family:'Daisy Serif',Georgia,serif;font-weight:700;letter-spacing:.02em;color:#3d6b4f}
 .frame{position:absolute;border-style:solid;border-color:#2b2824;overflow:hidden;background:#faf8f5;box-sizing:border-box}
 .frame img{width:100%;display:block}

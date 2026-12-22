@@ -105,12 +105,12 @@ async function handFontCss(): Promise<string> {
           const bytes = new Uint8Array(buf);
           for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
           css = css.replace(m[0], `url(data:font/woff2;base64,${btoa(bin)})`);
-        } catch { /* a face that cannot be fetched falls back to cursive */ }
+        } catch { /* a face that cannot be fetched falls back to the plain sans */ }
       }
       rules.push(css.replace(/font-family:\s*[^;]+;/, 'font-family: "CardHand";'));
     }
   }
-  return `${rules.join('\n')}\ntext { font-family: "CardHand", "Comic Sans MS", cursive; }`;
+  return `${rules.join('\n')}\ntext { font-family: "CardHand", system-ui, sans-serif; }`;
 }
 
 async function svgImage(svg: SVGSVGElement, width: number): Promise<HTMLImageElement> {
@@ -171,7 +171,7 @@ export async function drawingCard(input: CardInput): Promise<Blob | null> {
     let size = 84;
     let lines: string[] = [];
     for (; size >= 52; size -= 4) {
-      ctx.font = `700 ${size}px Caveat, "Comic Sans MS", cursive`;
+      ctx.font = `700 ${size}px Caveat, system-ui, sans-serif`;
       lines = wrapText((s) => ctx.measureText(s).width, input.sentence, inner);
       if (lines.length <= 4) break;
     }

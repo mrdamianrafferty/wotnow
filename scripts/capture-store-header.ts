@@ -161,13 +161,13 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:var(--c
 #stage{position:relative;width:${W}px;height:${H}px}
 .bg{position:absolute;inset:0}
 .art{position:absolute;overflow:visible}
-.art text{font-family:'Caveat',cursive}
+.art text{font-family:'Caveat',system-ui,sans-serif}
 .text{position:absolute;display:flex;flex-direction:column;justify-content:center}
 .text p{margin:0}
 .kicker{font:italic 400 calc(12px*var(--k)) 'Daisy Serif',Georgia,serif;letter-spacing:.13em;text-transform:uppercase;color:var(--call-ink-4);margin-bottom:calc(8px*var(--k))!important}
 .lead{font:400 calc(19px*var(--k)) 'Daisy Serif',Georgia,serif;color:var(--call-ink-3)}
 .verdict{font:700 calc(42px*var(--k))/1 'Daisy Serif',Georgia,serif;letter-spacing:-.02em;color:var(--call-ink-1);margin:calc(4px*var(--k)) 0 calc(10px*var(--k))!important;text-wrap:balance}
-.hand{font:700 calc(21px*var(--k))/1.15 'Caveat',cursive;color:var(--call-sk-ink)}
+.hand{font:700 calc(21px*var(--k))/1.15 'Caveat',system-ui,sans-serif;color:var(--call-sk-ink)}
 .draw{stroke-dasharray:var(--len,1400);stroke-dashoffset:var(--len,1400);animation:draw .8s ease-out forwards}
 .wash,.fade{opacity:0;animation:in .5s ease-out forwards}
 .pop{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.4);animation:pop .35s cubic-bezier(.3,1.6,.6,1) forwards}
