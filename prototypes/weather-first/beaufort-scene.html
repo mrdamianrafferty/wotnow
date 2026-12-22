@@ -1938,6 +1938,14 @@ function buildBeach() {
   { let ticks = ''; for (let i = 0; i <= 8; i++) ticks += `<path d="M${i % 2 ? -3 : -5} ${SHORE - 44 + i * 11} H${i % 2 ? 3 : 5}" stroke="${INK}" stroke-width="1.2"/>`;
     h += `<g transform="translate(340 14)"><path d="${rgh([[0, SHORE - 50], [0.5, SHORE + 50]], 91, .6)}" stroke="${INK}" stroke-width="3" stroke-linecap="round" fill="none"/>${ticks}
       <g style="transform:translateY(calc(var(--tideY,0) * 1px));transition:transform 1.4s ease"><path d="M-12 ${SHORE} L-4 ${SHORE - 4} L-4 ${SHORE + 4}Z" fill="#2b689c" stroke="${INK}" stroke-width="1"/><path d="M-4 ${SHORE} H9" stroke="#2b689c" stroke-width="1.6"/></g></g>`; }
+  /* low tide uncovers rocks: many small ones, each appearing once the waterline has dropped above it, plus weed and little pools */
+  { const R = seeded(57); let rk = '';
+    for (let i = 0; i < 48; i++) { const x = 8 + R() * 222, y = SHORE - 34 + R() * 42, r = 1.2 + R() * 3.2 * (.4 + (y - SHORE + 34) / 60), wob = () => (R() - .5) * r * .5;
+      const d = `M${(x - r).toFixed(1)} ${y.toFixed(1)} q${(wob() - 0).toFixed(1)} ${(-r * 1.1).toFixed(1)} ${(r * .9).toFixed(1)} ${(-r * 1.05).toFixed(1)} q${(r * 1.1).toFixed(1)} ${(wob() + r * .1).toFixed(1)} ${(r * 1.1).toFixed(1)} ${(r * 1.05).toFixed(1)}Z`, weed = R() < .35;
+      rk += `<g style="opacity:clamp(0, calc((${y.toFixed(0)} - 3 - (${SHORE} + var(--tideY,0))) * .35), 1)"><path d="${d}" fill="${weed ? '#6f7f4f' : (R() < .5 ? '#8d8272' : '#a39986')}" stroke="${INK}" stroke-width=".9" stroke-linejoin="round"/>${r > 2 ? `<path d="M${(x - r * .3).toFixed(1)} ${(y - r * .6).toFixed(1)} h${(r * .7).toFixed(1)}" stroke="#d8cfbd" stroke-width=".8" stroke-linecap="round"/>` : ''}</g>`; }
+    for (let i = 0; i < 4; i++) { const x = 24 + R() * 190, y = SHORE - 22 + R() * 26;
+      rk += `<g style="opacity:clamp(0, calc((${y.toFixed(0)} - 3 - (${SHORE} + var(--tideY,0))) * .35), 1)"><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(5 + R() * 5).toFixed(1)}" ry="${(1.6 + R() * 1.2).toFixed(1)}" fill="#9cc3d0" stroke="${INK}" stroke-width=".7"/><path d="M${(x - 2).toFixed(1)} ${(y - .4).toFixed(1)} h3" stroke="#fff" stroke-width=".8" stroke-linecap="round"/></g>`; }
+    h += `<g>${rk}</g>`; }
   h += `<g style="transform:translate(240px,calc(${SHORE}px + var(--tideY,0) * 1px));transition:transform 1.4s ease"><g class="plume" style="transform-origin:0 0">
     <path d="M-10 0 C-18 -8 -12 -16 -7 -19 C-16 -25 -9 -37 0 -35 C0 -48 12 -56 19 -49 C30 -52 33 -38 24 -32 C32 -24 24 -13 13 -13 C16 -6 10 1 0 0Z" fill="#fff" stroke="#6f93a3" stroke-width="1.4" stroke-linejoin="round"/><path d="M-4 -16 C2 -22 8 -22 12 -18 M0 -32 C6 -38 12 -38 16 -34" fill="none" stroke="#b9d4de" stroke-width="1.2" stroke-linecap="round"/>
     <g fill="#fff"><circle cx="26" cy="-40" r="1.6"/><circle cx="30" cy="-28" r="1.3"/><circle cx="-12" cy="-34" r="1.2"/></g></g></g>`;
