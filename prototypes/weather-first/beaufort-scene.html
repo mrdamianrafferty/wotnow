@@ -84,6 +84,7 @@
   .sec h3 { margin:0; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; }
   .sec .ssent { font-family:"Bradley Hand","Segoe Print","Chalkboard SE",cursive; font-size:21px; line-height:1.25; margin:3px 0 6px; }
   .sec svg { display:block; width:100%; height:auto; }
+  .sec h3 .warrow { float: right; width: 34px; height: 34px; margin: -6px 2px 0 0; overflow: visible; }
   .sec .sfacts { margin:4px 0 0; font-size:12.5px; color:var(--muted); }
   .sec svg text { font-family: Georgia, serif; fill:#4a443d; }
   .sec svg .hand { font-family:"Bradley Hand","Segoe Print","Chalkboard SE",cursive; }
@@ -1772,6 +1773,12 @@ function updLedger(L, d) {
   /* wind */
   { const k = bfOf(r.wind), gu = r.gust - r.wind >= 12 ? Math.round(r.gust) : 0, cur = Math.round(hr / 3) % 8;
     LM.wind.forEach((f, i) => { f.o.setAttribute('stroke-width', i === cur ? 2.6 : 1.2); f.t.setAttribute('font-weight', i === cur ? 700 : 400); });
+    { const h3 = $('sec-wind') && $('sec-wind').querySelector('h3');
+      if (h3) { let w = h3.querySelector('.warrow');
+        if (!w) { h3.insertAdjacentHTML('beforeend', `<svg class="warrow" viewBox="-17 -17 34 34" aria-hidden="true"><g class="wa-rot"><path d="${rgh([[0, 13], [0.6, -2], [0, -12]], 77, .7)}" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round"/><path d="${rgh([[-6, -5], [0, -13], [6, -5]], 78, .6)}" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`); w = h3.querySelector('.warrow'); }
+        /* points the way the wind is going: it blows from r.dir, so the arrow looks the other way */
+        w.querySelector('.wa-rot').setAttribute('transform', `rotate(${Math.round((r.dir + 180) % 360)})`);
+        w.setAttribute('aria-label', L.cmp[compassOf(r.dir)]); } }
     set('wind', L.wsent(L.bf[k], L.cmp[compassOf(r.dir)], gu), L.wfact(Math.round(r.wind), Math.round(r.gust))); }
   /* rain */
   { const ws = wetSpan(state.day), hrs = DATA.hours.slice(state.day * 24, state.day * 24 + 24), tot = hrs.reduce((s, q) => s + q.precip, 0);
