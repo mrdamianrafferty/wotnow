@@ -118,18 +118,37 @@ For coastal places the scene becomes a beach and the details gain a Sea section.
 
 ### One tide cache for all our apps
 
-There is already a shared cache. The WotNow repo has a `tide_cache` table in the shared Supabase project (migration `20251122000000_create_tide_cache.sql`), used by Go Daisy's tide route and offline tide cache, and written only by the service role. The weather-first app should read and fill that same table, so a tide is fetched from WorldTides once and every app benefits. Do not build a second cache.
+There is already one shared cache, and the cheapest plan is to use it properly, not to build another. The `tide_cache` table lives in the shared Supabase project (migration `20251122000000_create_tide_cache.sql`). One function, `fetchWorldTides`, fills it. A copy sits in WotNow (Go Daisy) and another in `godaisy-core` (the Findr ingest). The weather-first app should call the same function and read the same table, so a tide is bought from WorldTides once and every app reuses it.
 
-What the existing table does, and what I would change:
+**What the code does today (read 2026-12-22, nothing changed)**
 
-- **Key:** latitude and longitude rounded to 3 decimals (about 110 m), plus the start date of a 7-day window, with a 24-hour life. That is too fine for tides. Two beaches a few kilometres apart share the same tide times to within minutes, so each place pays for its own call today.
-- **Coarser key:** bucket to 1 decimal (about 11 km) for the shared lookup, or 2 decimals (about 1 km) where a bay or estuary needs it. A coarse bucket is the default; a place only gets a finer one if its coast is known to differ.
-- **Longer life:** tides are predictions that can be computed years ahead, so there is no reason to refetch daily. Fetch eight days and refresh weekly, keeping a few days of overlap so nobody sees a gap if a refresh fails.
-- **One lookup for everyone:** a single server function (the proxy) takes a coordinate, snaps it to its bucket, and returns the cached window or fetches it once. Go Daisy, Rise Daisy, Findr and the weather-first app all call that function. None of them hold a WorldTides key or call WorldTides themselves.
-- **Fallback:** if a bucket has no data or the fetch fails, return the Open-Meteo sea level and mark the tide as approximate, as the prototype does.
-- **Cost:** calls then scale with the number of coastal buckets people actually open, per week, and not with users or apps. The only way to cap spend is the proxy, so a client must never be able to request an arbitrary coordinate directly.
-- **Migration care:** changing the bucket size changes the key, so old fine-grained rows simply expire; no data is lost, but the first request in each new bucket is a cache miss. Because the shared database needs explicit grants on anything a migration creates, any new column or table must carry its own grants. Changing the key affects Go Daisy and Findr as well, so test them before merging.
-- **Open check:** I have not yet read how Go Daisy's tide route and offline cache build their keys, so confirm they can use the coarser bucket without changing their results.
+- **Key:** latitude and longitude rounded to 3 decimals (about 110 m), plus today's date, with a 24-hour life.
+- **Findr** calls it once per coastal grid cell (about 324 cells on the 0.25° grid, roughly 28 km), using the cell's anchor point. That is already coarse. Its cost was about 7,600 credits a month.
+- **A fix is written but not merged.** Branch `fix/worldtides-weekly-refresh` in `godaisy-core` (commit `a5b1254`) adds a `refreshDays` option: fetch the window plus a week, reuse the row for a week, and drop past extremes on read. Its message puts the Findr ingest at about 2 credits per cell per week instead of about 1 a day. It is on origin but not in `origin/main`, and WotNow's copy of the function does not have it.
+- **Go Daisy's `/api/tides`** passes the user's exact coordinates, so each place gets its own row and its own call every day. Go Daisy's `/api/unified-weather` keys its in-memory tide cache by coastal rectangle where it has one. I have not traced which coordinates it then sends to WorldTides.
+
+**Where the waste is**
+
+1. Go Daisy refetches every place every day, for data that can be predicted years ahead.
+2. Places a few kilometres apart each buy their own copy of nearly identical tide times.
+3. Two copies of the function mean the weekly fix reaches only one app.
+4. The in-memory caches reset with each serverless instance, so the same tide can be bought again on a cold start. The database table is the cache that counts.
+
+**Plan, in order of saving**
+
+1. **Merge the weekly refresh** into `godaisy-core` and port the same `refreshDays` logic to WotNow's copy. The largest saving, and the code already exists.
+2. **Snap every caller to the coastal grid cell** before it calls `fetchWorldTides`: use the 0.25° cell's anchor point as the key. Go Daisy's `/api/tides` then shares rows with Findr and with weather-first, and a place never needs its own row. Where a bay or estuary differs from its neighbours, allow a finer override for that cell only.
+3. **Use one copy of the function.** Move it into `godaisy-core` and have WotNow and weather-first import it, so a fix lands once.
+4. **Read before you buy.** Check the table first, fetch only on a miss, and never let a client send an arbitrary coordinate. If a fetch fails or a cell has no data, use the Open-Meteo sea level and mark the tide approximate, and do not retry in a loop.
+5. **Cache failures briefly.** If WorldTides returns nothing for a cell (inland, or an unsupported area), store that for a week so repeat requests do not each pay for a miss.
+6. **Fetch only what is shown.** Eight days covers the week strip. Request half-hourly heights only if the scene needs them; extremes alone are enough for the tag and the Sea sentence, and they are the smaller response. The prototype's curve uses heights, so decide before building.
+7. **Let usage decide the list.** Only cells someone has opened get fetched; the Findr ingest keeps its own list. Review spend by cell once a month and drop cells nobody opens.
+
+**Expected cost.** Calls follow the number of coastal cells in use, at about two credits per cell per week, and not users, places or apps. For scale, the Findr ingest's 324 cells at that rate is roughly 650 credits a week, compared with about 7,600 a month at the old daily rate. Go Daisy and weather-first add only cells that Findr does not already cover. Please confirm these figures against the WorldTides dashboard before quoting them.
+
+**Care when changing keys.** A new key means old fine-grained rows expire and the first request in each cell misses once. The shared database needs explicit grants on anything a migration creates, so any new table or column carries its own. Go Daisy and Findr both depend on this table, so test both before merging.
+
+**Still to check.** The WorldTides terms on storing predictions and serving them to many users and apps; whether Rise Daisy or Grewp call tides anywhere (I have not looked); and which coordinates Go Daisy's `/api/unified-weather` sends.
 
 ### Other data calls
 
@@ -165,7 +184,7 @@ Estimates assume focused work and are for a first TestFlight build, not launch.
 
 - **Performance on phones.** The scene has about 1,800 SVG elements and over 300 running animations. Desktop measurements show no slowdown, but a mid-range phone is the real test. Mitigation: pause everything while dragging (done), reduce animation count on low-power devices, respect reduced-motion.
 - **Spanish.** Clock phrasing and the plain wording need a native reviewer, including the new sea, tide and wave words.
-- **Tide data cost and licence.** WorldTides is paid per call and not for navigation. With the shared coarse cache above, cost follows the number of coastal buckets in use, not users. Read the terms on storing and re-serving predictions before launch, and add the "not for navigation" line.
+- **Tide data cost and licence.** WorldTides is paid per call and not for navigation. With the shared coastal-grid cache above, cost follows the number of coastal cells in use, not users. Read the terms on storing and re-serving predictions before launch, and add the "not for navigation" line.
 - **Provider terms and limits.** See section 4.
 - **Positioning.** Weather is crowded. The bet is that a calm, illustrated, plain-language app is different enough. A short test with real users on the preview link before step 3 would de-risk this cheaply.
 - **Monetisation** is not decided here: one-off price, a small tip jar (as in Go Daisy), or free with a paid tier are all possible. It affects the Open-Meteo plan sizing and the store listing, so decide before step 5.
