@@ -110,11 +110,26 @@ For coastal places the scene becomes a beach and the details gain a Sea section.
 
 - **Waves and sea temperature:** Open-Meteo's marine API (wave height, period and direction, sea surface temperature, sea level), the same paid plan. The prototype asks for it per place and caches it for 30 minutes.
 - **What counts as coastal:** the marine grid returns a point within 0.3 degrees (about 30 km) for the Sea section, and within 0.2 degrees (about 15 to 20 km) for the beach scene. It is a data test, not coastline geometry, so estuaries, bays and fjords can go either way and lakes never qualify. Worth a proper test across a spread of real places before launch.
-- **Tides:** real tide tables come from WorldTides (a paid per-call service). The prototype ships one fixed eight-day snapshot for Colunga, which stops being valid around 29 December 2026. Every other place falls back on the coarse model sea level, which is good enough for rising or falling but not for exact times.
-- **WorldTides licence:** the service's own terms say the data must not be used where anyone could come to harm, navigation included. The app already describes rather than advises, and the tide tag and Sea section should carry a plain "not for navigation" line.
-- **The API key must stay on the server.** The real app needs a tide proxy with caching per place, as with the forecast. Nothing in the prototype contains a key.
+- **Tides:** the prototype ships one fixed eight-day WorldTides snapshot for Colunga's exact coordinate, which stops being valid around 29 December 2026. It makes no live calls. Every other place falls back on the coarse model sea level, which is good enough for rising or falling but not for exact times. The real app must not call WorldTides per user or per place; see "One tide cache for all our apps" below.
+- **WorldTides licence:** the service's own terms say the data must not be used where anyone could come to harm, navigation included. The app already describes rather than advises, and the tide tag and Sea section should carry a plain "not for navigation" line. Still to read before launch: whether the terms allow storing predictions and serving them to many users and to several apps.
+- **The API key stays on the server.** Nothing in the prototype contains a key.
 - **Spring and neap tides** are worked out on the device from the moon phase, so they cost nothing.
 - **Not planned:** onshore and offshore wind. It needs the shoreline's facing direction per place, which means coastline data or hand entry, for one extra word.
+
+### One tide cache for all our apps
+
+There is already a shared cache. The WotNow repo has a `tide_cache` table in the shared Supabase project (migration `20251122000000_create_tide_cache.sql`), used by Go Daisy's tide route and offline tide cache, and written only by the service role. The weather-first app should read and fill that same table, so a tide is fetched from WorldTides once and every app benefits. Do not build a second cache.
+
+What the existing table does, and what I would change:
+
+- **Key:** latitude and longitude rounded to 3 decimals (about 110 m), plus the start date of a 7-day window, with a 24-hour life. That is too fine for tides. Two beaches a few kilometres apart share the same tide times to within minutes, so each place pays for its own call today.
+- **Coarser key:** bucket to 1 decimal (about 11 km) for the shared lookup, or 2 decimals (about 1 km) where a bay or estuary needs it. A coarse bucket is the default; a place only gets a finer one if its coast is known to differ.
+- **Longer life:** tides are predictions that can be computed years ahead, so there is no reason to refetch daily. Fetch eight days and refresh weekly, keeping a few days of overlap so nobody sees a gap if a refresh fails.
+- **One lookup for everyone:** a single server function (the proxy) takes a coordinate, snaps it to its bucket, and returns the cached window or fetches it once. Go Daisy, Rise Daisy, Findr and the weather-first app all call that function. None of them hold a WorldTides key or call WorldTides themselves.
+- **Fallback:** if a bucket has no data or the fetch fails, return the Open-Meteo sea level and mark the tide as approximate, as the prototype does.
+- **Cost:** calls then scale with the number of coastal buckets people actually open, per week, and not with users or apps. The only way to cap spend is the proxy, so a client must never be able to request an arbitrary coordinate directly.
+- **Migration care:** changing the bucket size changes the key, so old fine-grained rows simply expire; no data is lost, but the first request in each new bucket is a cache miss. Because the shared database needs explicit grants on anything a migration creates, any new column or table must carry its own grants. Changing the key affects Go Daisy and Findr as well, so test them before merging.
+- **Open check:** I have not yet read how Go Daisy's tide route and offline cache build their keys, so confirm they can use the coarser bucket without changing their results.
 
 ### Other data calls
 
@@ -150,7 +165,7 @@ Estimates assume focused work and are for a first TestFlight build, not launch.
 
 - **Performance on phones.** The scene has about 1,800 SVG elements and over 300 running animations. Desktop measurements show no slowdown, but a mid-range phone is the real test. Mitigation: pause everything while dragging (done), reduce animation count on low-power devices, respect reduced-motion.
 - **Spanish.** Clock phrasing and the plain wording need a native reviewer, including the new sea, tide and wave words.
-- **Tide data cost and licence.** WorldTides is paid per call and not for navigation. Decide whether tide times ship at launch for every coast or only where cached cheaply, and add the "not for navigation" line.
+- **Tide data cost and licence.** WorldTides is paid per call and not for navigation. With the shared coarse cache above, cost follows the number of coastal buckets in use, not users. Read the terms on storing and re-serving predictions before launch, and add the "not for navigation" line.
 - **Provider terms and limits.** See section 4.
 - **Positioning.** Weather is crowded. The bet is that a calm, illustrated, plain-language app is different enough. A short test with real users on the preview link before step 3 would de-risk this cheaply.
 - **Monetisation** is not decided here: one-off price, a small tip jar (as in Go Daisy), or free with a paid tier are all possible. It affects the Open-Meteo plan sizing and the store listing, so decide before step 5.
