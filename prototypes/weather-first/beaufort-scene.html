@@ -159,6 +159,9 @@
   svg.beach #flyers .fly:not(.once) { display: none; }
   #tideTag text, #waveTag text { font: 700 10px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #2a2622; } svg.beach .bch { display: inline; } svg.beach .cott { display: none; } svg.beach #wolfg { display: none; }
   .pen { transform-box: fill-box; transform-origin: 0 50%; animation: flag var(--fperiod, 2s) ease-in-out infinite alternate; }
+  .bchtop { display: none; } svg.beach .bchtop { display: inline; }
+  .glit { animation: glit 2.6s ease-in-out infinite; }
+  @keyframes glit { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
   .heave { animation: heave calc(var(--wp, 8) * 1s) ease-in-out infinite; }
   .pitch { transform-box: fill-box; transform-origin: 50% 75%; animation: pitch calc(var(--wp, 8) * 1s) ease-in-out infinite; animation-delay: calc(var(--wp, 8) * -.25s); }
   @keyframes heave { 0%, 100% { transform: translateY(calc(var(--wa, .4) * 11px)); } 50% { transform: translateY(calc(var(--wa, .4) * -11px)); } }
@@ -660,6 +663,7 @@
         </g>
 
         <rect width="360" height="530" fill="#101a3a" mask="url(#tintmask)" style="opacity:calc(var(--night,0) * .55)" pointer-events="none"/>
+<g class="bchtop" id="moonGlit"></g>
 <g class="cott">
         <g style="opacity:calc(var(--night,0) * (1 - var(--peek,0)))"><rect x="132" y="322" width="22" height="22" fill="#ffd978" stroke="#2a2622" stroke-width="2"/><path d="M143 322 v22 M132 333 h22" stroke="#2a2622" stroke-width="1.6"/></g>
         <!-- the cat: glowing eyes at night on the roof; in the window when it is wet -->
@@ -1498,7 +1502,8 @@ function pushToScene(day, hour) {
     svg.style.setProperty('--moonv', clampN(v).toFixed(3));
     svg.style.setProperty('--moonh', (clampN((200 - (232 - Math.sin(Math.PI * clampN(mu)) * 150)) / 18) * clampN(v)).toFixed(2));
     svg.style.setProperty('--moonx', (36 + clampN(mu) * 240 - 94).toFixed(1) + 'px');
-    svg.style.setProperty('--moony', (232 - Math.sin(Math.PI * clampN(mu)) * 150 - 70).toFixed(1) + 'px');
+    { const bch = svg.classList.contains('beach');   /* over the sea the moon rises out of the horizon line, not out of the hills */
+      svg.style.setProperty('--moony', ((bch ? 214 : 232) - Math.sin(Math.PI * clampN(mu)) * (bch ? 140 : 150) - 70).toFixed(1) + 'px'); }
     /* Low moons look bigger and warmer; the full moon of early autumn (the harvest moon) most of all. */
     const [, mo, da] = d.date.split('-').map(Number), pp = moonPhase(d.date), full = 1 - Math.min(1, Math.abs(pp - .5) / .05);
     const harvest = full * ((mo === 9 && da >= 8) || (mo === 10 && da <= 12) ? 1 : 0), low = 1 - Math.sin(Math.PI * clampN(mu));
@@ -1906,6 +1911,10 @@ function buildBeach() {
   h += `<rect y="${HZ}" width="360" height="190" fill="url(#scl)" style="opacity:var(--rip,0)"/><rect y="${HZ}" width="360" height="120" fill="url(#sheen)" style="opacity:calc(var(--mir,0) * .55)"/>`;
   h += `<path d="${rgh([[-5, HZ], [90, HZ - 1], [180, HZ + .5], [270, HZ - 1], [365, HZ]], 5, .5)}" stroke="${INK}" stroke-width="1.6" fill="none"/>`;
   h += '<g id="seaRows"></g>';
+  { let gl = ''; const R = seeded(71);
+    for (let i = 0; i < 13; i++) { const t = i / 12, y = HZ + 6 + t * 118, len = 10 + t * 46 + R() * 8, dx = (R() - .5) * (4 + t * 10);
+      gl += `<path class="glit" d="M${(94 + dx - len / 2).toFixed(1)} ${y.toFixed(1)} h${len.toFixed(1)}" stroke="#fdf6d8" stroke-width="${(2 + t * 2).toFixed(1)}" stroke-linecap="round" style="animation-delay:${(-R() * 2.6).toFixed(1)}s"/>`; }
+    $('moonGlit').innerHTML = `<g style="transform:translateX(var(--moonx,0px));opacity:calc(var(--night,0) * (1 - var(--cover,0)) * var(--moonv,1) * .85)">${gl}</g>`; }
   h += `<rect y="${HZ}" width="360" height="270" fill="#fff" style="opacity:calc(var(--whs,0) * .6)"/><rect y="${HZ}" width="360" height="270" fill="#dfe8ea" style="opacity:var(--vis,0)"/>`;
   /* sailing boats: they really sail (see boatTick): downwind boats face right, the one beating upwind faces left and tacks */
   const sail = (id, hull) => `<g id="${id}"><g class="wrow-bob" style="animation-delay:${n1(-(id.charCodeAt(2) % 5) * .8)}s"><g class="rock"><g class="heel"><g id="${id}f">
