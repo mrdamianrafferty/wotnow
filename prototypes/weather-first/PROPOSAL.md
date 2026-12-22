@@ -26,7 +26,7 @@ What this means in practice:
 
 ## 2. Name and home
 
-Availability of every name below is **unchecked** (App Store, domains, trademarks). Do that before choosing.
+**Decided 2026-12-22: the name is wevva**, in a new private repo `mrdamianrafferty/wevva`. Availability of the name is **unchecked** (App Store, domains, trademarks); do that before any store or domain work. The options below are kept for the record.
 
 | Option | For | Against |
 |---|---|---|
@@ -203,7 +203,7 @@ Estimates assume focused work and are for a first TestFlight build, not launch.
 
 ## 8. Decisions needed from you
 
-1. Name (and permission to check availability).
+1. ~~Name~~: decided, wevva. Still to do: check App Store, domain and trademark availability.
 2. ~~New repo or a folder in an existing one~~: decided, new repo.
 3. Bundle ID pattern.
 4. Monetisation direction.
