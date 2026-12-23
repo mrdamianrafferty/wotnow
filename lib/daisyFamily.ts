@@ -83,6 +83,7 @@ const APPS: ReadonlyArray<Omit<FamilyApp, 'url'> & { base: string }> = [
   { label: 'Findr',          toApp: 'findr',          base: 'https://fishfindr.eu',         blurb: 'Where the fish are' },
   { label: 'Rise Daisy',     toApp: 'rise_daisy',     base: 'https://www.risedaisy.com',    blurb: 'Rivers, and what is hatching' },
   { label: 'Fly Cast Coach', toApp: 'fly_cast_coach', base: 'https://flycastcoach.com',     blurb: 'Casting, coached' },
+  { label: 'Wevva',          toApp: 'wevva',          base: 'https://wevva.godaisy.io',     blurb: 'Weather you can see' },
 ];
 
 /**
