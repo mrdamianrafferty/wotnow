@@ -18,6 +18,7 @@ const ICONS = {
   grewp: img('0379e9047f14ba0fa2dbc4e05d25c366'),
   hungerford: img('3eefe8e233f51bd6dc2161cb57705490'),
   godaisy: img('c3bc841d80a1a02ab2bbec250d95afa1'),
+  wevva: img('50be45c66d3f63c404964e5912981979'),
   grow: img('bf87f94bfbe571f892e3c66b9fcf2fb1'),
   kitten: img('765cdd9de27bc994e8125d0da9dc1e8f'),
 };
@@ -36,6 +37,7 @@ const CASES = [
 
 // Pages without an app of their own: their headline over the row of icons.
 const PAGES = [
+  ['studio', '', 'We build apps that read rivers, seas, skies, gardens and kittens.', 'Eight apps live, one built for a client.', 66],
   ['build', 'Build your app', 'Your own app, built by people who ship them.', 'Clubs, fisheries and outdoor organisations: web, iPhone and Android.'],
   ['partner', 'Partner with us', 'Be there when people decide to go out.', 'Reach anglers, gardeners and people who go outside, beside the answer they came for.'],
 ];
@@ -67,15 +69,15 @@ const casePage = ([, color, icon, name, line]) =>
     </div>`,
   );
 
-const plainPage = ([, eyebrow, headline, line]) =>
+const plainPage = ([, eyebrow, headline, line, size = 72]) =>
   shell(
     '#3d6b4f',
     `<div style="position:absolute;left:80px;top:92px;right:80px;display:flex;flex-direction:column;gap:22px">
-      <p class="eyebrow">Daisy Studio · ${esc(eyebrow)}</p>
-      <h1 style="font-size:72px;max-width:980px">${esc(headline)}</h1>
+      <p class="eyebrow">Daisy Studio${eyebrow ? ` · ${esc(eyebrow)}` : ''}</p>
+      <h1 style="font-size:${size}px;max-width:980px">${esc(headline)}</h1>
       <p class="sub" style="font-size:32px;line-height:1.3;max-width:980px">${esc(line)}</p>
-      <div style="display:flex;gap:22px;margin-top:18px">${Object.values(ICONS)
-        .map((src) => `<img class="icon" src="${src}" style="width:104px;height:104px">`)
+      <div style="display:flex;gap:20px;margin-top:18px">${Object.values(ICONS)
+        .map((src) => `<img class="icon" src="${src}" style="width:97px;height:97px">`)
         .join('')}</div>
     </div>`,
   );

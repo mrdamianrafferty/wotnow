@@ -6,7 +6,7 @@ export default function StudioHubPage() {
   return (
     <StudioLayout
       title="Daisy Studio"
-      description="Daisy Studio builds apps for fishing clubs, fisheries and outdoor organisations, and apps that read rivers, seas, skies and gardens. Seven apps live."
+      description="Daisy Studio builds apps for fishing clubs, fisheries and outdoor organisations, and apps that read rivers, seas, skies and gardens. Eight apps live."
       path="/studio"
       jsonLd={hubJsonLd()}
     >

@@ -25,27 +25,28 @@ export default function HubBody() {
 <div style={{"flex": "3 1 560px", "minWidth": "0", "display": "flex", "flexDirection": "column", "gap": "24px"} as React.CSSProperties}>
 <p className="ds-eyebrow" style={{"fontSize": "13px", "lineHeight": "16px"} as React.CSSProperties}>An app studio on godaisy.io</p>
 <h1 style={{"margin": "0", "fontFamily": "var(--font-serif)", "fontWeight": "400", "fontSize": "clamp(40px, 6vw, 72px)", "lineHeight": "1.05", "maxWidth": "15ch", "textWrap": "balance"} as React.CSSProperties}>We build apps that read rivers, seas, skies, gardens and kittens.</h1>
-<p style={{"margin": "0", "fontSize": "19px", "lineHeight": "30px", "color": "var(--ink-2)", "maxWidth": "620px"} as React.CSSProperties}>And tell you plainly what they mean. Seven apps live in the stores, one of them built for a client, and one more on the way.</p>
+<p style={{"margin": "0", "fontSize": "19px", "lineHeight": "30px", "color": "var(--ink-2)", "maxWidth": "620px"} as React.CSSProperties}>And tell you plainly what they mean. Eight apps live in the stores, one of them built for a client, and one more on the way.</p>
 <div style={{"display": "flex", "flexWrap": "wrap", "gap": "12px", "paddingTop": "8px"} as React.CSSProperties}>
 <Link className="ds-btn ds-btn--primary" href="/studio/build">Build your app</Link>
 <Link className="ds-btn ds-btn--secondary" href="/studio/partner">Partner with us</Link>
 </div>
 </div>
-<div aria-hidden="true" style={{"flex": "2 1 320px", "minWidth": "0", "display": "grid", "gridTemplateColumns": "repeat(4, minmax(0, 1fr))", "gap": "20px", "maxWidth": "460px"} as React.CSSProperties}>
+<div aria-hidden="true" style={{"flex": "2 1 320px", "minWidth": "0", "display": "grid", "gridTemplateColumns": "repeat(3, minmax(0, 1fr))", "gap": "20px", "maxWidth": "360px"} as React.CSSProperties}>
 <img src="/studio/img/80d96310a8d6eb7a753cf1dd4b8e3d2f.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
 <img src="/studio/img/adfe740f91fb4492db0b5374fec97de9.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)", "transform": "translateY(24px)"} as React.CSSProperties} />
 <img src="/studio/img/450f98912f3eaf0194a92ead6ce9a813.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
-<img src="/studio/img/0379e9047f14ba0fa2dbc4e05d25c366.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)", "transform": "translateY(24px)"} as React.CSSProperties} />
-<img src="/studio/img/3eefe8e233f51bd6dc2161cb57705490.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
-<img src="/studio/img/c3bc841d80a1a02ab2bbec250d95afa1.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)", "transform": "translateY(24px)"} as React.CSSProperties} />
+<img src="/studio/img/0379e9047f14ba0fa2dbc4e05d25c366.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
+<img src="/studio/img/3eefe8e233f51bd6dc2161cb57705490.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)", "transform": "translateY(24px)"} as React.CSSProperties} />
+<img src="/studio/img/c3bc841d80a1a02ab2bbec250d95afa1.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
 <img src="/studio/img/bf87f94bfbe571f892e3c66b9fcf2fb1.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
-<img src="/studio/img/765cdd9de27bc994e8125d0da9dc1e8f.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)", "transform": "translateY(24px)"} as React.CSSProperties} />
+<img src="/studio/img/50be45c66d3f63c404964e5912981979.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)", "transform": "translateY(24px)"} as React.CSSProperties} />
+<img src="/studio/img/765cdd9de27bc994e8125d0da9dc1e8f.webp" alt="" style={{"width": "100%", "aspectRatio": "1", "borderRadius": "22%", "boxShadow": "var(--shadow-card)", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} />
 </div>
 </section>
 
 <section aria-label="The studio in numbers" style={{"maxWidth": "1200px", "margin": "0 auto", "padding": "0 32px 96px"} as React.CSSProperties}>
 <div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", "gap": "12px"} as React.CSSProperties}>
-<div className="ds-stat"><p className="ds-stat__value">7</p><p className="ds-stat__label">apps live in the App Store, 5 on Google Play too</p><p className="ds-stat__asof">as of 11 November 2026</p></div>
+<div className="ds-stat"><p className="ds-stat__value">8</p><p className="ds-stat__label">apps live: 7 in the App Store, 6 on Google Play</p><p className="ds-stat__asof">as of 24 December 2026</p></div>
 <div className="ds-stat"><p className="ds-stat__value">35</p><p className="ds-stat__label">countries of rivers covered by Rise Daisy</p><p className="ds-stat__asof">as of 11 November 2026</p></div>
 <div className="ds-stat"><p className="ds-stat__value">1,370</p><p className="ds-stat__label">river gauges feeding live conditions</p><p className="ds-stat__asof">as of 11 November 2026</p></div>
 <div className="ds-stat"><p className="ds-stat__value">377k</p><p className="ds-stat__label">local events listed on Grewp</p><p className="ds-stat__asof">as of November 2026</p></div>
@@ -182,12 +183,17 @@ export default function HubBody() {
 <p className="ds-eyebrow">More from the studio</p>
 <h2 style={{"margin": "0", "fontFamily": "var(--font-serif)", "fontWeight": "400", "fontSize": "38px", "lineHeight": "44px"} as React.CSSProperties}>Weather, gardens and a few kittens</h2>
 </div>
-<div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", "gap": "20px"} as React.CSSProperties}>
+<div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", "gap": "20px"} as React.CSSProperties}>
 <Link className="ds-app-card" href="/studio/go-daisy" style={{"--accent": "var(--app-godaisy)"} as React.CSSProperties}>
 <div className="ds-app-card__head"><img className="ds-app-card__icon" src="/studio/img/c3bc841d80a1a02ab2bbec250d95afa1.webp" alt="" loading="lazy" decoding="async" /><h3 className="ds-app-card__name">Go Daisy</h3></div>
 <p className="ds-app-card__pitch">One sentence a day: what today is good for, where you are. In 10 languages.</p>
 <div className="ds-chips"><span className="ds-chip">Web</span><span className="ds-chip">iOS</span><span className="ds-chip">Android</span></div>
 </Link>
+<a className="ds-app-card" href="https://wevva.godaisy.io/app?utm_source=go_daisy&utm_medium=cross_promo&utm_content=studio" target="_blank" rel="noopener" style={{"--accent": "var(--app-wevva)"} as React.CSSProperties}>
+<div className="ds-app-card__head"><img className="ds-app-card__icon" src="/studio/img/50be45c66d3f63c404964e5912981979.webp" alt="" loading="lazy" decoding="async" /><h3 className="ds-app-card__name">Wevva</h3></div>
+<p className="ds-app-card__pitch">The forecast as a little drawn world: a scene, a character and one plain sentence about the day. In English and Spanish.</p>
+<div className="ds-chips"><span className="ds-chip">Web</span><span className="ds-chip">Android</span></div>
+</a>
 <Link className="ds-app-card" href="/studio/grow-daisy" style={{"--accent": "var(--app-grow)"} as React.CSSProperties}>
 <div className="ds-app-card__head"><img className="ds-app-card__icon" src="/studio/img/bf87f94bfbe571f892e3c66b9fcf2fb1.webp" alt="" loading="lazy" decoding="async" /><h3 className="ds-app-card__name">Grow Daisy</h3></div>
 <p className="ds-app-card__pitch">A gardener leaning over the gate: your forecast becomes the week&apos;s garden jobs.</p>
