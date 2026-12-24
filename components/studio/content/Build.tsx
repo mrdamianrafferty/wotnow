@@ -65,7 +65,7 @@ export default function BuildBody() {
 <section aria-label="Proof" style={{"background": "var(--panel)"} as React.CSSProperties}>
 <div style={{"maxWidth": "1200px", "margin": "0 auto", "padding": "64px 32px", "display": "flex", "flexWrap": "wrap", "gap": "32px", "alignItems": "center", "justifyContent": "space-between"} as React.CSSProperties}>
 <div style={{"display": "flex", "flexDirection": "column", "gap": "6px", "flex": "1 1 360px", "minWidth": "0"} as React.CSSProperties}>
-<p style={{"margin": "0", "fontFamily": "var(--font-serif)", "fontSize": "26px", "lineHeight": "34px"} as React.CSSProperties}>Seven apps live in the App Store, five on Google Play too.</p>
+<p style={{"margin": "0", "fontFamily": "var(--font-serif)", "fontSize": "26px", "lineHeight": "34px"} as React.CSSProperties}>Eight apps live: seven in the App Store, six on Google Play.</p>
 <p style={{"margin": "0", "fontSize": "15px", "lineHeight": "22px", "color": "var(--ink-3)"} as React.CSSProperties}>Download any of them and try it before you write to us.</p>
 </div>
 <div aria-hidden="true" style={{"display": "flex", "flexWrap": "wrap", "gap": "12px"} as React.CSSProperties}>
@@ -74,6 +74,7 @@ export default function BuildBody() {
 <img src="/studio/img/450f98912f3eaf0194a92ead6ce9a813.webp" alt="" style={{"width": "56px", "height": "56px", "borderRadius": "14px", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} loading="lazy" decoding="async" />
 <img src="/studio/img/0379e9047f14ba0fa2dbc4e05d25c366.webp" alt="" style={{"width": "56px", "height": "56px", "borderRadius": "14px", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} loading="lazy" decoding="async" />
 <img src="/studio/img/c3bc841d80a1a02ab2bbec250d95afa1.webp" alt="" style={{"width": "56px", "height": "56px", "borderRadius": "14px", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} loading="lazy" decoding="async" />
+<img src="/studio/img/50be45c66d3f63c404964e5912981979.webp" alt="" style={{"width": "56px", "height": "56px", "borderRadius": "14px", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} loading="lazy" decoding="async" />
 <img src="/studio/img/bf87f94bfbe571f892e3c66b9fcf2fb1.webp" alt="" style={{"width": "56px", "height": "56px", "borderRadius": "14px", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} loading="lazy" decoding="async" />
 <img src="/studio/img/3eefe8e233f51bd6dc2161cb57705490.webp" alt="" style={{"width": "56px", "height": "56px", "borderRadius": "14px", "border": "1px solid var(--border)", "background": "var(--card)"} as React.CSSProperties} loading="lazy" decoding="async" />
 </div>

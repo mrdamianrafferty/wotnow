@@ -16,6 +16,7 @@
   --app-flycast: #22d3ee; --on-app-flycast: #1c1917;
   --app-grewp: #18b254; --on-app-grewp: #1c1917;
   --app-godaisy: #475569; --on-app-godaisy: #faf8f5;
+  --app-wevva: #3b6f93; --on-app-wevva: #faf8f5;
   --app-grow: #73e2a0; --on-app-grow: #1c1917;
   --app-hungerford: #164e63; --on-app-hungerford: #faf8f5;
   --app-kitten: #f7a8c4; --on-app-kitten: #1c1917;
@@ -27,7 +28,7 @@
   --ink-1: #faf8f5; --ink-2: #e7e5e4; --ink-3: #a8a29e; --ink-4: #a8a29e;
   --moss-ink: #589a72; --amber-ink: #b8860b; --river-blue-ink: #608fcd; --poor-ink: #e66262;
   --app-rise: #4caf74; --on-app-rise: #1c1917; --app-findr: #22a3c4; --on-app-findr: #1c1917;
-  --app-godaisy: #94a3b8; --on-app-godaisy: #1c1917; --app-hungerford: #3b97b0; --on-app-hungerford: #1c1917;
+  --app-godaisy: #94a3b8; --on-app-godaisy: #1c1917; --app-wevva: #6fa8cf; --on-app-wevva: #1c1917; --app-hungerford: #3b97b0; --on-app-hungerford: #1c1917;
 }
 :root {
   --chip-gap: 7px; --grid-gap: 12px; --card-pad: 16px; --block: 24px; --gutter-app: 24px; --gutter-web: 32px;

@@ -27,6 +27,7 @@ export const studioOrganization: Json = {
     'https://grewp.org',
     'https://godaisy.io',
     'https://grow.godaisy.io',
+    'https://wevva.godaisy.io',
   ],
 };
 
