@@ -13,6 +13,8 @@
  * @module lib/daisyFamily
  */
 
+import { familyLink, type FamilyDestination, type VisitorDevice } from './familyLink';
+
 /**
  * The App Store listing.
  *
@@ -68,6 +70,8 @@ export interface FamilyApp {
   /** For the `cross_promo_click` event's `to_app`. */
   toApp: string;
   url: string;
+  /** Which of the app's homes `url` is, for the event's `destination`. */
+  destination: FamilyDestination;
   /** One line, in the app's own terms — not marketing. */
   blurb: string;
 }
@@ -77,7 +81,7 @@ const utm = (url: string, placement: string) => {
   return `${url}${join}utm_source=go_daisy&utm_medium=cross_promo&utm_content=${placement}`;
 };
 
-const APPS: ReadonlyArray<Omit<FamilyApp, 'url'> & { base: string }> = [
+const APPS: ReadonlyArray<Omit<FamilyApp, 'url' | 'destination'> & { base: string }> = [
   { label: 'Grow Daisy',     toApp: 'grow_daisy',     base: 'https://grow.godaisy.io/grow', blurb: 'What to plant, and when' },
   { label: 'Grewp',          toApp: 'grewp',          base: 'https://grewp.org',            blurb: 'Local gardening groups' },
   { label: 'Findr',          toApp: 'findr',          base: 'https://fishfindr.eu',         blurb: 'Where the fish are' },
@@ -92,7 +96,12 @@ const APPS: ReadonlyArray<Omit<FamilyApp, 'url'> & { base: string }> = [
  * `placement` lands in the UTM and in the analytics event, so a footer link and
  * a spot-page link are told apart — which is the only way to find out whether
  * the spot pages send anyone anywhere.
+ *
+ * `device` sends phones and tablets to their own store (see `familyLink`).
  */
-export function daisyFamily(placement: string): FamilyApp[] {
-  return APPS.map(({ base, ...rest }) => ({ ...rest, url: utm(base, placement) }));
+export function daisyFamily(placement: string, device: VisitorDevice = 'computer'): FamilyApp[] {
+  return APPS.map(({ base, ...rest }) => ({
+    ...rest,
+    ...familyLink(rest.toApp, utm(base, placement), device, 'go_daisy', placement),
+  }));
 }

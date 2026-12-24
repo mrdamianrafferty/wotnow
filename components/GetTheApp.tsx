@@ -20,6 +20,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { track } from '@/lib/analytics/track';
+import { useVisitorDevice } from '../lib/familyLink';
 import { useIsNativeApp } from '../hooks/useIsNativeApp';
 import { APP_STORE_URL, PLAY_STORE_URL, APP_LINK_PATH, daisyFamily } from '../lib/daisyFamily';
 
@@ -37,7 +38,7 @@ export interface GetTheAppProps {
 }
 
 export default function GetTheApp({ placement, place }: GetTheAppProps) {
-  const family = daisyFamily(placement);
+  const family = daisyFamily(placement, useVisitorDevice());
   // The native app loads these same pages. Telling someone who already has Go Daisy to download it
   // is noise, but the rest of the family is still news to them.
   const isNative = useIsNativeApp();
@@ -114,7 +115,7 @@ export default function GetTheApp({ placement, place }: GetTheAppProps) {
               <a
                 href={app.url}
                 onClick={() => track('cross_promo_click', {
-                  from_app: 'go_daisy', to_app: app.toApp, placement,
+                  from_app: 'go_daisy', to_app: app.toApp, placement, destination: app.destination,
                 })}
               >
                 <span className="gd-family-name">{app.label}</span>
