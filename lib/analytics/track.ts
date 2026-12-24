@@ -136,7 +136,7 @@ export interface EventParams {
   conditions_numbers_opened: { day: number; from_call: Bool };
   conditions_shared: { section: string; day: number; method: ShareMethod; with_card: Bool };
   cross_promo_view: { from_app: string; placement: string };
-  cross_promo_click: { from_app: string; to_app: string; placement: string };
+  cross_promo_click: { from_app: string; to_app: string; placement: string; destination?: 'app_store' | 'google_play' | 'website' };
   rate_link_click: { placement: string; platform: string };
   review_requested: { moment: string; platform: string };
 

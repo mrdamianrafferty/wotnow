@@ -23,13 +23,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { track } from '@/lib/analytics/track';
 import { APP_STORE_URL, PLAY_STORE_URL, daisyFamily } from '../lib/daisyFamily';
+import { useVisitorDevice, type FamilyDestination } from '../lib/familyLink';
 import { useIsNativeApp } from '../hooks/useIsNativeApp';
 import RateGoDaisy from './RateGoDaisy';
 
 // Go Daisy is the umbrella app in the Daisy family, so its footer links out to
 // every sibling (unlike the specialist apps, which only link to the one or two
-// relevant to their audience).
-const DAISY_FAMILY_LINKS = daisyFamily('footer');
+// relevant to their audience): see daisyFamily() below. On a phone or tablet
+// each link opens that device's store instead of the website.
 
 const ABOUT_LINKS = [
   { href: '/HowWeDoIt', label: 'How we do it' },
@@ -45,14 +46,15 @@ const LEGAL_LINKS = [
   { href: '/cookies', label: 'Cookie policy' },
 ];
 
-function handleCrossPromoClick(toApp: string) {
-  track('cross_promo_click', { from_app: 'go_daisy', to_app: toApp, placement: 'footer' });
+function handleCrossPromoClick(toApp: string, destination: FamilyDestination) {
+  track('cross_promo_click', { from_app: 'go_daisy', to_app: toApp, placement: 'footer', destination });
 }
 
 export default function Footer() {
   const year = new Date().getFullYear();
   // The native app loads these same pages; a store link inside it is noise.
   const isNative = useIsNativeApp();
+  const family = daisyFamily('footer', useVisitorDevice());
 
   return (
     <footer className="gd-foot">
@@ -80,9 +82,9 @@ export default function Footer() {
             )}
             {!isNative && (
               <p className="gd-foot-stores">
-                <a href={APP_STORE_URL} onClick={() => handleCrossPromoClick('app_store')}>App Store</a>
+                <a href={APP_STORE_URL} onClick={() => handleCrossPromoClick('app_store', 'app_store')}>App Store</a>
                 <span aria-hidden="true"> · </span>
-                <a href={PLAY_STORE_URL} onClick={() => handleCrossPromoClick('google_play')}>Google Play</a>
+                <a href={PLAY_STORE_URL} onClick={() => handleCrossPromoClick('google_play', 'google_play')}>Google Play</a>
               </p>
             )}
           </div>
@@ -108,13 +110,13 @@ export default function Footer() {
           <nav className="gd-foot-col is-family" aria-labelledby="foot-family">
             <h2 className="call-label gd-foot-title" id="foot-family">The Daisy family</h2>
             <ul className="gd-foot-list">
-              {DAISY_FAMILY_LINKS.map(({ label, toApp, url }) => (
+              {family.map(({ label, toApp, url, destination }) => (
                 <li key={toApp}>
                   <a
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => handleCrossPromoClick(toApp)}
+                    onClick={() => handleCrossPromoClick(toApp, destination)}
                   >
                     {label}
                   </a>
