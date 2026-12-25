@@ -46,7 +46,7 @@ export default function HubBody() {
 
 <section aria-label="The studio in numbers" style={{"maxWidth": "1200px", "margin": "0 auto", "padding": "0 32px 96px"} as React.CSSProperties}>
 <div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", "gap": "12px"} as React.CSSProperties}>
-<div className="ds-stat"><p className="ds-stat__value">8</p><p className="ds-stat__label">apps live: 7 in the App Store, 6 on Google Play</p><p className="ds-stat__asof">as of 24 December 2026</p></div>
+<div className="ds-stat"><p className="ds-stat__value">8</p><p className="ds-stat__label">apps live in the App Store, 6 on Google Play too</p><p className="ds-stat__asof">as of 25 December 2026</p></div>
 <div className="ds-stat"><p className="ds-stat__value">35</p><p className="ds-stat__label">countries of rivers covered by Rise Daisy</p><p className="ds-stat__asof">as of 11 November 2026</p></div>
 <div className="ds-stat"><p className="ds-stat__value">1,370</p><p className="ds-stat__label">river gauges feeding live conditions</p><p className="ds-stat__asof">as of 11 November 2026</p></div>
 <div className="ds-stat"><p className="ds-stat__value">377k</p><p className="ds-stat__label">local events listed on Grewp</p><p className="ds-stat__asof">as of November 2026</p></div>
@@ -192,7 +192,7 @@ export default function HubBody() {
 <a className="ds-app-card" href="https://wevva.godaisy.io/app?utm_source=go_daisy&utm_medium=cross_promo&utm_content=studio" target="_blank" rel="noopener" style={{"--accent": "var(--app-wevva)"} as React.CSSProperties}>
 <div className="ds-app-card__head"><img className="ds-app-card__icon" src="/studio/img/50be45c66d3f63c404964e5912981979.webp" alt="" loading="lazy" decoding="async" /><h3 className="ds-app-card__name">Wevva</h3></div>
 <p className="ds-app-card__pitch">The forecast as a little drawn world: a scene, a character and one plain sentence about the day. In English and Spanish.</p>
-<div className="ds-chips"><span className="ds-chip">Web</span><span className="ds-chip">Android</span></div>
+<div className="ds-chips"><span className="ds-chip">Web</span><span className="ds-chip">iOS</span><span className="ds-chip">Android</span></div>
 </a>
 <Link className="ds-app-card" href="/studio/grow-daisy" style={{"--accent": "var(--app-grow)"} as React.CSSProperties}>
 <div className="ds-app-card__head"><img className="ds-app-card__icon" src="/studio/img/bf87f94bfbe571f892e3c66b9fcf2fb1.webp" alt="" loading="lazy" decoding="async" /><h3 className="ds-app-card__name">Grow Daisy</h3></div>
