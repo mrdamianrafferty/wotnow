@@ -362,6 +362,7 @@ export default function GrowPremiumPage() {
               loading={loadingTier === 'sprout'}
               onSubscribe={() => handleSubscribe('sprout')}
               iapUnavailable={isIOS && !offeringsLoading && !findPackage('sprout')}
+              comingSoon
               features={[
                 { icon: Leaf, text: '75 plants' },
                 { icon: Camera, text: '20 AI IDs/month' },
@@ -383,6 +384,7 @@ export default function GrowPremiumPage() {
               loading={loadingTier === 'bloom'}
               onSubscribe={() => handleSubscribe('bloom')}
               iapUnavailable={isIOS && !offeringsLoading && !findPackage('bloom')}
+              comingSoon
               recommended
               features={[
                 { icon: Leaf, text: 'Unlimited plants', highlight: true },
