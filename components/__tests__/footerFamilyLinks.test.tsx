@@ -27,8 +27,7 @@ describe('the Daisy family links in the footer', () => {
     render(<Footer />);
     expect(href('Rise Daisy')).toBe('https://apps.apple.com/app/id6761378447?ct=go_daisy_footer');
     expect(href('Grow Daisy')).toContain('id6756812661');
-    // Not in the App Store yet
-    expect(href('Wevva')).toContain('https://wevva.godaisy.io');
+    expect(href('Wevva')).toBe('https://apps.apple.com/app/id6850790105?ct=go_daisy_footer');
   });
 
   it('open Google Play on Android', () => {

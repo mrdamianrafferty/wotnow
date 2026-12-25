@@ -65,7 +65,7 @@ export default function BuildBody() {
 <section aria-label="Proof" style={{"background": "var(--panel)"} as React.CSSProperties}>
 <div style={{"maxWidth": "1200px", "margin": "0 auto", "padding": "64px 32px", "display": "flex", "flexWrap": "wrap", "gap": "32px", "alignItems": "center", "justifyContent": "space-between"} as React.CSSProperties}>
 <div style={{"display": "flex", "flexDirection": "column", "gap": "6px", "flex": "1 1 360px", "minWidth": "0"} as React.CSSProperties}>
-<p style={{"margin": "0", "fontFamily": "var(--font-serif)", "fontSize": "26px", "lineHeight": "34px"} as React.CSSProperties}>Eight apps live: seven in the App Store, six on Google Play.</p>
+<p style={{"margin": "0", "fontFamily": "var(--font-serif)", "fontSize": "26px", "lineHeight": "34px"} as React.CSSProperties}>Eight apps live in the App Store, six on Google Play too.</p>
 <p style={{"margin": "0", "fontSize": "15px", "lineHeight": "22px", "color": "var(--ink-3)"} as React.CSSProperties}>Download any of them and try it before you write to us.</p>
 </div>
 <div aria-hidden="true" style={{"display": "flex", "flexWrap": "wrap", "gap": "12px"} as React.CSSProperties}>

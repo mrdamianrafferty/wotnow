@@ -23,14 +23,14 @@ export interface FamilyStores {
   androidId?: string;
 }
 
-/** Listings live on 2026-12-24, keyed by the analytics `to_app` name. */
+/** Listings live on 2026-12-25, keyed by the analytics `to_app` name. */
 export const FAMILY_STORES: Record<string, FamilyStores> = {
   grow_daisy: { iosId: '6756812661' },
   grewp: { iosId: '6756231693', androidId: 'org.grewp.app' },
   findr: { iosId: '6755045700', androidId: 'eu.fishfindr.app' },
   rise_daisy: { iosId: '6761378447', androidId: 'com.risedaisy.app' },
   fly_cast_coach: { iosId: '6785914297', androidId: 'com.flycastcoach.app' },
-  wevva: { androidId: 'io.godaisy.wevva' },
+  wevva: { iosId: '6850790105', androidId: 'io.godaisy.wevva' },
 };
 
 /** Client-side only; 'computer' during server rendering. */
