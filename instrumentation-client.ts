@@ -5,6 +5,7 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { tracesSampleRate } from './lib/sentry-config';
+import { scrubbingOptions, scrubEvent, scrubReplayEvent } from './lib/sentry-scrub';
 
 const getSentryDSN = (): string | undefined => {
   if (typeof window !== 'undefined') {
@@ -25,6 +26,10 @@ const getSentryDSN = (): string | undefined => {
 Sentry.init({
   dsn: getSentryDSN(),
 
+  // Personal data is scrubbed from events, transactions and breadcrumbs before they leave.
+  // beforeSend is overridden below to keep the AbortError filter in front of the scrubber.
+  ...scrubbingOptions,
+
   // 0.1 in production, 1 in dev; NEXT_PUBLIC_ prefix so the override reaches the browser
   tracesSampleRate: tracesSampleRate(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE, process.env.NODE_ENV),
 
@@ -42,7 +47,10 @@ Sentry.init({
     Sentry.replayIntegration({
       // Additional Replay configuration goes in here, for example:
       maskAllText: true,
+      maskAllInputs: true,
       blockAllMedia: true,
+      // Replay's own breadcrumbs and network spans (URLs, console output) bypass beforeSend
+      beforeAddRecordingEvent: scrubReplayEvent,
     }),
   ],
 
@@ -86,6 +94,6 @@ Sentry.init({
       return null;
     }
 
-    return event;
+    return scrubEvent(event);
   },
 });
