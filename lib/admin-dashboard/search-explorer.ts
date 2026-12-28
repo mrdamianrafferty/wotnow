@@ -27,6 +27,7 @@ import {
   grantHint,
   readRows,
   readSiteList,
+  pageFilterGroups,
   searchWindows,
   type SearchRow,
   type SiteConfig,
@@ -54,6 +55,7 @@ export const SITEMAPS: Record<FamilyAppId, string | null> = {
   findr: 'https://fishfindr.eu/sitemap.xml',
   flycast: 'https://flycastcoach.com/sitemap.xml',
   grewp: 'https://grewp.org/sitemap.xml',
+  wevva: 'https://wevva.godaisy.io/sitemap.xml',
 };
 
 // ─── What a page "should" get ────────────────────────────────────────
@@ -159,7 +161,7 @@ export async function exploreSite(
   if (!r.ok) return { state: r.status, message: r.message };
   const { fetchImpl = fetch, now = () => new Date() } = deps;
   const windows = searchWindows(now());
-  const pageFilter = r.site.page && r.property.startsWith('sc-domain:') ? [{ filters: [{ dimension: 'page', ...r.site.page }] }] : undefined;
+  const pageFilter = pageFilterGroups(r.site, r.property);
   const query = (dimension: 'page' | 'query', rowLimit: number) =>
     google(`/sites/${encodeURIComponent(r.property)}/searchAnalytics/query`, r.token, fetchImpl, {
       startDate: windows.current.from,
@@ -339,7 +341,8 @@ export async function checkIndexing(
     return { state: 'error', message: `Could not read the sitemap: ${errorMessage(err)}` };
   }
   // Grow Daisy shares a Domain property with Go Daisy: inspect only its own host's pages
-  if (r.site.page?.operator === 'contains') urls = urls.filter((u) => u.includes(r.site.page!.expression));
+  const only = r.site.page?.find((f) => f.operator === 'contains');
+  if (only) urls = urls.filter((u) => u.includes(only.expression));
   if (urls.length === 0) return { state: 'error', message: 'The sitemap lists no pages.' };
 
   const sample = sampleEvenly(urls, Math.min(MAX_INSPECT, Math.max(1, Math.floor(count))));

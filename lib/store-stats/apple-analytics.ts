@@ -239,6 +239,9 @@ async function getAll<A>(url: string, token: string): Promise<JsonApiList<A>['da
   return out;
 }
 
+/** The app has no ongoing report request, and only an Admin key can make one. */
+export class NoReportRequestError extends Error {}
+
 /**
  * The app's live ONGOING request id. Listing first, so a request someone
  * re-creates later is picked up; the known id when listing is refused.
@@ -256,7 +259,7 @@ export async function findOngoingRequest(appleId: string, token: string): Promis
     }
   }
   const known = KNOWN_REQUEST_IDS[appleId];
-  if (!known) throw new Error(`No analytics report request for app ${appleId} (listing: ${r.status})`);
+  if (!known) throw new NoReportRequestError(`No analytics report request for app ${appleId} (listing: ${r.status})`);
   return known;
 }
 

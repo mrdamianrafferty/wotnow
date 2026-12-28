@@ -34,6 +34,7 @@ export const PLAY_PACKAGES: Partial<Record<FamilyAppId, string>> = {
   findr: 'eu.fishfindr.app',
   flycast: 'com.flycastcoach.app',
   grewp: 'org.grewp.app',
+  wevva: 'io.godaisy.wevva',
 };
 
 const TIMEOUT_MS = 8_000;

@@ -126,7 +126,9 @@ function notReporting(apps: AppSnapshot[]): AttentionItem[] {
         },
       ];
     }
-    const parts: { label: string; part: Part<unknown> }[] = (Object.keys(PART_LABELS) as PartKey[]).map((k) => ({ label: PART_LABELS[k], part: a[k] }));
+    const untracked = FAMILY_APPS.find((f) => f.id === a.id)?.noErrorTracking;
+    const keys = (Object.keys(PART_LABELS) as PartKey[]).filter((k) => !(k === 'health' && untracked));
+    const parts: { label: string; part: Part<unknown> }[] = keys.map((k) => ({ label: PART_LABELS[k], part: a[k] }));
     // Audience is new: an app that has not shipped it yet is counted in the Audience section, not here
     if (a.audience.state === 'error') parts.push({ label: 'Audience', part: a.audience });
     if (a.webRevenue && a.webRevenue.state !== 'ok') parts.push({ label: 'Web revenue', part: a.webRevenue });
@@ -243,7 +245,9 @@ function analyticsDisagree(apps: AppSnapshot[]): AttentionItem[] {
     const inGa4Countries = vercelVisitorsInGa4Countries(vp, okData(a.audience)?.countries.map((c) => c.code) ?? []);
     const compared = inGa4Countries ?? all;
     const ga4Low = compared >= RULES.disagreeMinVisitors && g < compared * RULES.ga4LowRatio;
-    const vercelLow = g >= RULES.disagreeMinVisitors && all < g * RULES.disagreeRatio;
+    // GA4 counts people in the phone apps too, so where Vercel counts those apart they belong in this comparison
+    const inApps = vp.openings ? vp.openings.ios.devices + vp.openings.android.devices : 0;
+    const vercelLow = g >= RULES.disagreeMinVisitors && all + inApps < g * RULES.disagreeRatio;
     if (!ga4Low && !vercelLow) return [];
     const where = ga4Low && inGa4Countries !== null ? 'from the countries GA4 reports users in' : 'with bot countries left out';
     const body = ga4Low

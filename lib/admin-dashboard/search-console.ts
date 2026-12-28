@@ -50,7 +50,7 @@ const RETRY_MIN_MS = 5_000;
 export const MAX_IN_FLIGHT = 6;
 export const GOOD_TTL_S = 6 * 60 * 60;
 export const PARTIAL_TTL_S = 15 * 60;
-const CACHE_KEY = 'search-console:v1';
+const CACHE_KEY = 'search-console:v2';
 const DAY = 86_400_000;
 /** Days from today back to the window's last day: Search data settles in about three. */
 export const LAG_DAYS = 3;
@@ -75,11 +75,12 @@ export interface SiteConfig {
   name: string;
   /** Property ids to try, in order. The first one the account can see is used. */
   properties: string[];
-  /** Narrows a shared property to this app. */
-  page?: PageFilter;
+  /** Narrows a shared property to this app; every filter must hold. */
+  page?: PageFilter[];
 }
 
 const GROW_HOST = '://grow.godaisy.io';
+const WEVVA_HOST = '://wevva.godaisy.io';
 
 /**
  * The first candidate of each is the property that exists today, as far as
@@ -88,18 +89,24 @@ const GROW_HOST = '://grow.godaisy.io';
  * so it is inside Rise Daisy's Domain property, not a site of its own.
  */
 export const SEARCH_SITES: SiteConfig[] = [
-  { id: 'godaisy', name: 'Go Daisy', properties: ['sc-domain:godaisy.io', 'https://godaisy.io/'], page: { operator: 'notContains', expression: GROW_HOST } },
+  { id: 'godaisy', name: 'Go Daisy', properties: ['sc-domain:godaisy.io', 'https://godaisy.io/'], page: [{ operator: 'notContains', expression: GROW_HOST }, { operator: 'notContains', expression: WEVVA_HOST }] },
   {
     id: 'growdaisy',
     name: 'Grow Daisy',
     properties: ['sc-domain:godaisy.io', 'https://grow.godaisy.io/'],
-    page: { operator: 'contains', expression: GROW_HOST },
+    page: [{ operator: 'contains', expression: GROW_HOST }],
   },
   { id: 'risedaisy', name: 'Rise Daisy', properties: ['sc-domain:risedaisy.com', 'https://www.risedaisy.com/', 'https://risedaisy.com/'] },
   { id: 'findr', name: 'Findr', properties: ['https://fishfindr.eu/', 'sc-domain:fishfindr.eu'] },
   { id: 'flycast', name: 'Fly Cast', properties: ['sc-domain:flycastcoach.com', 'https://flycastcoach.com/'] },
   { id: 'grewp', name: 'Grewp', properties: ['sc-domain:grewp.org', 'https://grewp.org/'] },
+  { id: 'wevva', name: 'Wevva', properties: ['sc-domain:godaisy.io', 'https://wevva.godaisy.io/'], page: [{ operator: 'contains', expression: WEVVA_HOST }] },
 ];
+
+/** The page filter for a query, only on a Domain property: a URL-prefix one is the app's already. */
+export function pageFilterGroups(site: SiteConfig, property: string) {
+  return site.page && property.startsWith('sc-domain:') ? [{ filters: site.page.map((f) => ({ dimension: 'page', ...f })) }] : undefined;
+}
 
 // ─── Shapes ──────────────────────────────────────────────────────────
 
@@ -313,7 +320,7 @@ async function readSite(
       result: { state: 'not_configured', missing: [], hint: grantHint(account, site.properties[0]) },
     };
   }
-  const filters = site.page && property.startsWith('sc-domain:') ? [{ filters: [{ dimension: 'page', ...site.page }] }] : undefined;
+  const filters = pageFilterGroups(site, property);
   const query = (range: { from: string; to: string }, dimension?: 'query' | 'page') =>
     google(
       `/sites/${encodeURIComponent(property)}/searchAnalytics/query`,

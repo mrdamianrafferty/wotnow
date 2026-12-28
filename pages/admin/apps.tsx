@@ -1,10 +1,10 @@
 /**
- * /admin/apps — the family dashboard: Go Daisy, Rise Daisy, Findr, Fly Cast
- * and Grewp side by side, from GET /api/admin/apps-summary, which asks each
+ * /admin/apps — the family dashboard: every app in the family,
+ * side by side, from GET /api/admin/apps-summary, which asks each
  * app's metrics-summary endpoint server-side. Same admins as
  * /admin/dashboard (GODAISY_ADMIN_EMAILS).
  *
- * In development, ?sample=1 renders made-up figures for all five apps;
+ * In development, ?sample=1 renders made-up figures for every app;
  * ?sample=1&listing=waiting shows the store listing before Apple's first report.
  */
 

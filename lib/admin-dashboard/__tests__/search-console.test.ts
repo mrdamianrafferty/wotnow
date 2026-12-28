@@ -134,7 +134,7 @@ describe('fetch', () => {
     expect(g.calls).toHaveLength(1);
   });
 
-  it('reads the first visible candidate, and splits godaisy.io between Go Daisy and Grow Daisy', async () => {
+  it('reads the first visible candidate, and splits godaisy.io between Go Daisy, Grow Daisy and Wevva', async () => {
     const g = fakeGoogle([{ siteUrl: 'sc-domain:godaisy.io' }, { siteUrl: 'https://www.risedaisy.com/' }]);
     const r = await fetchSearchConsole(env, { fetchImpl: g.impl, getToken, now: () => now });
 
@@ -149,9 +149,12 @@ describe('fetch', () => {
     const filtersFor = (property: string) =>
       g.calls.filter((c) => c.url.includes(encodeURIComponent(property))).map((c) => JSON.stringify(c.body?.dimensionFilterGroups ?? null));
     const domain = filtersFor('sc-domain:godaisy.io');
-    expect(domain).toHaveLength(8);
+    expect(domain).toHaveLength(12);
     expect(domain.filter((f) => f.includes('"notContains"'))).toHaveLength(4);
-    expect(domain.filter((f) => f.includes('"contains"'))).toHaveLength(4);
+    expect(domain.filter((f) => f.includes('"contains"') && f.includes('://grow.godaisy.io'))).toHaveLength(4);
+    expect(domain.filter((f) => f.includes('"contains"') && f.includes('://wevva.godaisy.io'))).toHaveLength(4);
+    // Go Daisy's own leaves both subdomains out
+    expect(domain.filter((f) => f.includes('"notContains"')).every((f) => f.includes('://grow.godaisy.io') && f.includes('://wevva.godaisy.io'))).toBe(true);
     // A URL-prefix property is never filtered
     expect(filtersFor('https://www.risedaisy.com/').every((f) => f === 'null')).toBe(true);
 

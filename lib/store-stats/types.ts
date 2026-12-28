@@ -10,7 +10,8 @@ import { metricsApp } from '@/lib/admin-dashboard/app-identity';
 
 /**
  * The `app_id` this deployment writes and reads in store_stats_daily:
- * 'go_daisy' on the wotnow project, 'grow_daisy' on growdaisy (see
+ * 'go_daisy' on the wotnow project, 'grow_daisy' on growdaisy, and 'wevva'
+ * for the rows wotnow gathers on Wevva's behalf (see
  * lib/admin-dashboard/app-identity.ts).
  */
 export function storeStatsAppId(env: Record<string, string | undefined> = process.env): string {

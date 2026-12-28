@@ -105,6 +105,7 @@ export async function fetchRevenueSummary(env: Record<string, string | undefined
   const projectId = env.REVENUECAT_PROJECT_ID?.trim() || DEFAULT_PROJECT_ID;
   // Each app's own RevenueCat app (Go Daisy app7b23f455ba, Grow Daisy appb6332dd627), so the shared project is never counted twice
   const appId = env.REVENUECAT_APP_ID?.trim() || metricsApp(env).revenuecatAppId;
+  if (!appId) return { state: 'not_configured', missing: [], hint: `${metricsApp(env).name} sells nothing in the app` };
   const now = new Date();
   const unfiltered: RevenueChart[] = [];
   const get = (chart: RevenueChart, app: string | null) =>

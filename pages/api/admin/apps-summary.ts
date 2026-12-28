@@ -1,5 +1,5 @@
 /**
- * GET /api/admin/apps-summary → FamilySummary for /admin/apps: all five
+ * GET /api/admin/apps-summary → FamilySummary for /admin/apps: all the
  * apps' metrics side by side, with family totals. See
  * lib/admin-dashboard/family-fetch.ts.
  *

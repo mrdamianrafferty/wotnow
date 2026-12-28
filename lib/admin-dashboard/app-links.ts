@@ -4,7 +4,7 @@
  *
  * Defaults are the verified pages (28 Oct 2026). METRICS_<ENVKEY>_DASHBOARD_URL
  * overrides one app's, so a moved page needs an env change, not a deploy.
- * An app with no dashboard (Grow Daisy for now) has no link at all.
+ * An app with no dashboard (Grow Daisy and Wevva for now) has no link at all.
  */
 
 import type { FamilyAppId } from './family';
@@ -19,6 +19,7 @@ export const APP_DASHBOARDS: Record<FamilyAppId, string | null> = {
   findr: 'https://fishfindr.eu/findr/admin/dashboard',
   flycast: 'https://flycastcoach.com/admin',
   grewp: 'https://grewp.org/en/admin/dashboard',
+  wevva: null,
 };
 
 /** Sentry project slugs (org go-daisy). Hungerford shares Rise Daisy's project. */
@@ -30,6 +31,7 @@ export const SENTRY_PROJECTS: Record<FamilyAppId, string | null> = {
   findr: 'findr-nextjs',
   flycast: 'fly-cast',
   grewp: 'grewp-nextjs',
+  wevva: null,
 };
 
 export const SENTRY_ORG_URL = 'https://go-daisy.sentry.io';

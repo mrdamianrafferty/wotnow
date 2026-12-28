@@ -17,14 +17,14 @@ import { fetchStripeWebSummary } from './stripe-web';
 import { errorMessage, type MetricsSummary, type Section } from './types';
 
 /** From store_stats_daily, filled by /api/cron/godaisy/store-stats. */
-export async function fetchStoreDownloads(now = new Date()): Promise<Section<StoreDownloadsSummary>> {
+export async function fetchStoreDownloads(now = new Date(), appId = storeStatsAppId()): Promise<Section<StoreDownloadsSummary>> {
   // The table is granted to service_role only; the anon fallback would just be refused.
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { state: 'not_configured', missing: ['SUPABASE_SERVICE_ROLE_KEY'] };
   try {
     const { data, error } = await getSupabaseServerClient()
       .from('store_stats_daily')
       .select('stat_date, platform, country, downloads, redownloads, uninstalls')
-      .eq('app_id', storeStatsAppId())
+      .eq('app_id', appId)
       .gte('stat_date', utcDay(now, 30))
       .limit(10000);
     if (error) return { state: 'error', message: errorMessage(error.message) };
@@ -52,13 +52,13 @@ export function storeListingSection(summary: StoreListingSummary, env: Record<st
 }
 
 /** From app_store_listing_daily, filled by /api/cron/godaisy/store-stats. */
-export async function fetchStoreListing(now = new Date()): Promise<Section<StoreListingSummary>> {
+export async function fetchStoreListing(now = new Date(), appId = storeStatsAppId()): Promise<Section<StoreListingSummary>> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { state: 'not_configured', missing: ['SUPABASE_SERVICE_ROLE_KEY'] };
   try {
     const { data, error } = await getSupabaseServerClient()
       .from('app_store_listing_daily')
       .select('stat_date, country, impressions, product_page_views, first_time_downloads, product_page_downloads')
-      .eq('app_id', storeStatsAppId())
+      .eq('app_id', appId)
       .gte('stat_date', utcDay(now, LISTING_SETTLE_DAYS + 2 * LISTING_WINDOW_DAYS))
       .limit(20000);
     if (error) return { state: 'error', message: errorMessage(error.message) };

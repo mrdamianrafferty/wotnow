@@ -1,5 +1,5 @@
 /**
- * Made-up responses from all five apps, in the slightly different shapes
+ * Made-up responses from all eight apps, in the slightly different shapes
  * they really send, for previewing /admin/apps (`?sample=1`, development
  * only) and for the tests. They go through the same readers as live data.
  *
@@ -12,7 +12,7 @@
 import { utcDay } from '@/lib/store-stats/summary';
 import { summariseStoreListing, type ListingInput } from '@/lib/store-stats/listing-summary';
 import { dashboardUrl } from './app-links';
-import { FAMILY_APPS, familyTotals, readAppSummary, type AppSnapshot, type FamilyAppId, type FamilySummary, type Part, type PlayInstalls, type PlayListing, type PlayPart, type PlayRelease, type PlayReviews, withPlayDownloads, type TopIssuePart, type VercelCountry, type VercelPart, withAppleLifetime } from './family';
+import { FAMILY_APPS, LISTING_NO_REQUEST, familyTotals, readAppSummary, type AppSnapshot, type FamilyAppId, type FamilySummary, pctDelta, type Part, type PlayInstalls, type PlayListing, type PlayPart, type PlayRelease, type PlayReviews, withPlayDownloads, type TopIssuePart, type VercelCountry, type VercelPart, withAppleLifetime } from './family';
 
 /** A WeekMetric with these weekly totals, spread over 14 days. */
 function week(value: number, previous: number) {
@@ -319,6 +319,17 @@ export function sampleFamilyBodies(now = new Date(), { listingWaiting = false }:
         [168, 368, 6],
       ),
     },
+    // Gathered by wevva.ts rather than sent: no revenue, no error tracking, and no App Store report request yet
+    wevva: {
+      app: 'wevva',
+      generatedAt,
+      storeDownloads: downloads([6, 0], [{ country: 'GB', downloads: 4 }, { country: 'ES', downloads: 2 }]),
+      storeListing: { state: 'not_configured', missing: [], hint: LISTING_NO_REQUEST },
+      revenue: { state: 'ok', data: { source: 'none' } },
+      analytics: { state: 'ok', data: { activeUsers: week(24, 9), pageViews: week(140, 30) } },
+      platformHealth: { state: 'not_configured', missing: [], hint: 'Wevva has no error tracking' },
+      audience: audience(now, [['GB', 'United Kingdom', 14], ['ES', 'Spain', 10]], [6, 18, 0]),
+    },
   };
 }
 
@@ -336,6 +347,12 @@ function vercel(now: Date, visitors: [number, number], pageviews: [number, numbe
   };
 }
 
+/** App openings as [this week, the week before, devices this week] per platform. */
+function withOpenings(part: Part<VercelPart>, ios: [number, number, number], android: [number, number, number]): Part<VercelPart> {
+  const one = ([value, previous, devices]: [number, number, number]) => ({ opens: { value, previous, delta: pctDelta(value, previous), daily: [] }, devices });
+  return part.state === 'ok' ? { state: 'ok', data: { ...part.data, openings: { ios: one(ios), android: one(android) } } } : part;
+}
+
 /**
  * Vercel Web Analytics for the week of 21–27 Oct 2026, as the owner compared
  * it with GA4: Go Daisy's GA4 was blocked by its CSP (89 vs 1), Fly Cast's
@@ -349,6 +366,7 @@ export function sampleVercel(now = new Date()): Partial<Record<FamilyAppId, Part
     hungerford: vercel(now, [48, 40], [140, 120], [['GB', 'United Kingdom', 44, 130]]),
     findr: vercel(now, [31, 25], [90, 70], [['GB', 'United Kingdom', 19, 55], ['IE', 'Ireland', 6, 20]]),
     flycast: vercel(now, [3, 2], [6, 4], [['GB', 'United Kingdom', 3, 6]]),
+    wevva: withOpenings(vercel(now, [38, 21], [66, 40], [['GB', 'United Kingdom', 20, 34], ['ES', 'Spain', 12, 22]]), [120, 60, 31], [190, 90, 36]),
     grewp: vercel(now, [1035, 880], [7400, 3100], [['US', 'United States', 125, 5468], ['GB', 'United Kingdom', 410, 900], ['IN', 'India', 160, 420]]),
   };
 }
@@ -367,6 +385,7 @@ export function sampleTopIssues(): Partial<Record<FamilyAppId, Part<TopIssuePart
     hungerford: issue('ChunkLoadError: Loading chunk 812 failed', 'RISE-DAISY-2K', 640, 'rise-daisy', 'Rise Daisy'),
     findr: { state: 'not_configured', missing: ['SENTRY_ADMIN_TOKEN'], note: 'Sentry refused the token for findr-nextjs (403): it needs event:read on that project' },
     flycast: { state: 'not_configured', missing: [], note: 'No unresolved issues in 7 days' },
+    wevva: { state: 'not_configured', missing: [], note: 'Wevva has no Sentry project' },
     grewp: issue('Error: Hydration failed because the server rendered HTML did not match', 'GREWP-NEXTJS-1A', 402, 'grewp-nextjs'),
   };
 }
@@ -420,6 +439,7 @@ export function samplePlay(): Partial<Record<FamilyAppId, Part<PlayPart>>> {
     risedaisy: ok([4.8, 4.7], rel('completed', '1.8.3'), none, { installs: installs(14, 11, 63, 1), listing: listing(240, 31) }),
     findr: ok([3.6, 4.1], rel('completed', '2.1.0'), findrReviews, { installs: installs(5, 7, 22, 3), listing: listing(96, 6) }),
     flycast: ok(null, rel('draft', '1.0.3')),
+    wevva: ok(null, rel('completed', '1.0.2'), none, { installs: installs(8, 0, 9, 0), listing: listing(60, 9) }),
     grewp: ok([4.9, 4.9], rel('halted', '0.9.1', 0.5)),
   };
 }

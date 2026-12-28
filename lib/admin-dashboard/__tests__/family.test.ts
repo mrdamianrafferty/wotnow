@@ -267,7 +267,7 @@ describe('storeListing', () => {
 
   it('reads every sample app, and the waiting sample as waiting', () => {
     const parts = FAMILY_APPS.map((a) => readAppSummary(a, sample[a.id]).storeListing);
-    // All seven send it (Grewp from grewp#517)
+    // All but Wevva, which has no App Store report request (Grewp from grewp#517)
     expect(parts.filter((p) => p?.state === 'ok')).toHaveLength(7);
     // Grewp before that deploy: the same body without the key
     const { storeListing: _omit, ...oldGrewp } = sample.grewp;
