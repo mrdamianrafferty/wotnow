@@ -1,12 +1,12 @@
 /**
- * Wevva on /admin/apps: it has no metrics endpoint, so Go Daisy's project
- * gathers its figures, and must never mix them with Go Daisy's own.
+ * Wevva and Grow Daisy on /admin/apps: they have no metrics endpoint, so Go
+ * Daisy's project gathers their figures, and must never mix them with its own.
  */
 
 import { render, within } from '@testing-library/react';
 import { FamilyDashboard } from '@/components/admin/FamilyDashboard';
 import { deriveAttention } from '../attention';
-import { metricsApp, wevvaEnv } from '../app-identity';
+import { gatheredEnv, metricsApp } from '../app-identity';
 import { FAMILY_APPS, familyTotals, listingWaiting, type AppSnapshot } from '../family';
 import { fetchAppSnapshot } from '../family-fetch';
 import { sampleFamilySummary } from '../family-sample';
@@ -14,7 +14,7 @@ import { fetchVercelPart } from '../vercel-analytics';
 import { fetchAppleDay, getAppleConfig } from '@/lib/store-stats/apple';
 import { fetchListingForApp, NoReportRequestError } from '@/lib/store-stats/apple-analytics';
 import { fetchGoogleMonths } from '@/lib/store-stats/google';
-import { syncStoreStats, WEVVA_MIN_DAYS } from '@/lib/store-stats/sync';
+import { GATHERED_MIN_DAYS, syncStoreStats } from '@/lib/store-stats/sync';
 
 const mockEq = jest.fn();
 const mockUpsert = jest.fn();
@@ -54,7 +54,7 @@ const APPLE = { APP_STORE_CONNECT_KEY_ID: 'k', APP_STORE_CONNECT_ISSUER_ID: 'i',
 beforeEach(() => jest.clearAllMocks());
 
 it('asks the shared accounts for Wevva even where Go Daisy’s own ids are set', () => {
-  const env = wevvaEnv({ ...APPLE, APP_STORE_APP_ID: '6755695873', GOOGLE_PLAY_PACKAGE_NAME: 'io.godaisy.app', GA_PROPERTY_ID: '1' });
+  const env = gatheredEnv('wevva', { ...APPLE, APP_STORE_APP_ID: '6755695873', GOOGLE_PLAY_PACKAGE_NAME: 'io.godaisy.app', GA_PROPERTY_ID: '1' });
   expect(metricsApp(env).playPackage).toBe('io.godaisy.wevva');
   expect(getAppleConfig(env)?.appId).toBe('6850790105');
   expect(env).toMatchObject({ GOOGLE_PLAY_PACKAGE_NAME: undefined, GA_PROPERTY_ID: '571375322' });
@@ -82,6 +82,24 @@ describe('its snapshot', () => {
     expect(ga4.mock.calls.every(([url]) => url.includes('/properties/571375322:'))).toBe(true);
     expect(s.analytics).toMatchObject({ state: 'not_configured', note: expect.stringContaining('Viewer on the Wevva GA4 property') });
     expect(s.revenue).toMatchObject({ state: 'ok', data: { source: 'none' } });
+  });
+
+  it('does the same for Grow Daisy, with its own revenue, and asks its old address nothing', async () => {
+    const asked: string[] = [];
+    global.fetch = jest.fn(async (url: string) => {
+      asked.push(decodeURIComponent(String(url)));
+      return { ok: false, status: 403, text: async () => '', clone: () => ({ text: async () => '' }) };
+    }) as unknown as typeof fetch;
+    const sibling = jest.fn();
+    const grow = FAMILY_APPS.find((a) => a.id === 'growdaisy')!;
+    const s = await fetchAppSnapshot(grow, { ...APPLE, GOOGLE_ANALYTICS_CREDENTIALS: 'x', REVENUECAT_METRICS_API_KEY: 'k', REVENUECAT_APP_ID: 'app7b23f455ba', METRICS_GROWDAISY_URL: 'https://x.test', METRICS_GROWDAISY_TOKEN: 't' }, sibling);
+    expect(s.status).toBe('ok');
+    expect(sibling).not.toHaveBeenCalled();
+    expect(mockEq.mock.calls.every(([, id]) => id === 'grow_daisy')).toBe(true);
+    expect(asked.filter((u) => u.includes('analyticsdata')).every((u) => u.includes('/properties/544093194:'))).toBe(true);
+    const charts = asked.filter((u) => u.includes('revenuecat'));
+    expect(charts.length).toBeGreaterThan(0);
+    expect(charts.every((u) => u.includes('appb6332dd627'))).toBe(true);
   });
 });
 
@@ -119,13 +137,13 @@ describe('the daily sync', () => {
     const r = await syncStoreStats(1, 4, env);
     const stored = mockUpsert.mock.calls.flatMap(([, rows]) => rows as { app_id: string; platform: string; downloads: number }[]);
     expect(stored.filter((x) => x.app_id === 'go_daisy').every((x) => x.platform === 'ios' && x.downloads === 1)).toBe(true);
-    expect(stored.filter((x) => x.app_id === 'wevva' && x.platform === 'ios')).toHaveLength(WEVVA_MIN_DAYS);
+    expect(stored.filter((x) => x.app_id === 'wevva' && x.platform === 'ios')).toHaveLength(GATHERED_MIN_DAYS);
     expect(stored.filter((x) => x.app_id === 'wevva' && x.platform === 'ios').every((x) => x.downloads === 2)).toBe(true);
-    expect(r.wevva?.listing).toEqual({ configured: false, rows: 0 });
+    expect(r.gathered?.wevva.listing).toEqual({ configured: false, rows: 0 });
   });
 
-  it('leaves Wevva to Go Daisy’s project', async () => {
-    expect((await syncStoreStats(1, 4, { ...env, METRICS_APP_ID: 'grow_daisy' })).wevva).toBeUndefined();
+  it('leaves the gathered apps to Go Daisy’s project', async () => {
+    expect((await syncStoreStats(1, 4, { ...env, METRICS_APP_ID: 'grow_daisy' })).gathered).toBeUndefined();
   });
 });
 

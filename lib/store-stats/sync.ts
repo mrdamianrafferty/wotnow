@@ -13,8 +13,8 @@
  * period) are pulled by finance-sync.ts. They cover the whole vendor account,
  * not one app, and never change the other jobs' results.
  *
- * Go Daisy's project also gathers Wevva's downloads, under app_id 'wevva'
- * (app-identity.ts): Wevva has no database or cron of its own.
+ * Go Daisy's project also gathers Grow Daisy's and Wevva's downloads, under
+ * their own app_id (app-identity.ts): neither has a sync of its own.
  */
 
 import { getSupabaseServerClient } from '@/lib/supabase/serverClient';
@@ -23,7 +23,7 @@ import { fetchListingForApp, NoReportRequestError, type ListingRow } from './app
 import { FINANCE_PERIODS, syncFinance, type FinanceResult } from './finance-sync';
 import { fetchGoogleMonths, getGoogleConfig } from './google';
 import { storeStatsAppId, type StoreStatRow } from './types';
-import { wevvaEnv } from '@/lib/admin-dashboard/app-identity';
+import { GATHERED_GA, gatheredEnv, type GatheredAppId } from '@/lib/admin-dashboard/app-identity';
 
 export interface PlatformResult {
   configured: boolean;
@@ -45,8 +45,8 @@ export interface AppSyncResult {
 export interface SyncResult extends AppSyncResult {
   from: string;
   to: string;
-  /** Wevva's stores, gathered by Go Daisy's project only */
-  wevva?: AppSyncResult;
+  /** The other apps' stores, gathered by Go Daisy's project only */
+  gathered?: Record<GatheredAppId, AppSyncResult>;
   /** App Store finance reports, vendor-wide; its problems are reported here but never fail the sync */
   finance: FinanceResult;
 }
@@ -174,13 +174,18 @@ async function syncApp(days: number, env: Env): Promise<AppSyncResult> {
   return { ios, android, listing };
 }
 
-/** Wevva is read at least this far back, so its days since launch fill in without a backfill by hand. */
-export const WEVVA_MIN_DAYS = 14;
+/** Gathered apps are read at least this far back, so their recent weeks fill in without a backfill by hand. */
+export const GATHERED_MIN_DAYS = 14;
 
 export async function syncStoreStats(days: number, financePeriods = FINANCE_PERIODS, env: Env = process.env): Promise<SyncResult> {
   const dates = dateRange(days);
   const [own, finance] = await Promise.all([syncApp(days, env), syncFinance(financePeriods)]);
-  // After Go Daisy's, not beside it: both ask Apple for the same days' reports
-  const wevva = storeStatsAppId(env) === 'go_daisy' ? await syncApp(Math.max(days, WEVVA_MIN_DAYS), wevvaEnv(env)) : undefined;
-  return { from: dates[0], to: dates[dates.length - 1], ...own, finance, ...(wevva && { wevva }) };
+  let gathered: SyncResult['gathered'];
+  if (storeStatsAppId(env) === 'go_daisy') {
+    // One app after another, not side by side: they all ask Apple for the same days' reports
+    const results: [string, AppSyncResult][] = [];
+    for (const id of Object.keys(GATHERED_GA) as GatheredAppId[]) results.push([id, await syncApp(Math.max(days, GATHERED_MIN_DAYS), gatheredEnv(id, env))]);
+    gathered = Object.fromEntries(results) as Record<GatheredAppId, AppSyncResult>;
+  }
+  return { from: dates[0], to: dates[dates.length - 1], ...own, finance, ...(gathered && { gathered }) };
 }

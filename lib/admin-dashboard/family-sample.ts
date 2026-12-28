@@ -177,7 +177,7 @@ export function sampleFamilyBodies(now = new Date(), { listingWaiting = false }:
         data: { source: 'revenuecat', currency: 'GBP', mrr: 12.5, revenue28d: 18.97, activeSubscriptions: 4, activeTrials: 1, newCustomers28d: 20 },
       },
       analytics: { state: 'ok', data: { activeUsers: week(212, 240), pageViews: week(980, 1100) } },
-      platformHealth: { state: 'not_configured', missing: [], hint: 'Grow Daisy has no Sentry project yet.' },
+      platformHealth: { state: 'not_configured', missing: [], hint: 'Grow Daisy has no error tracking of its own' },
       audience: audience(
         now,
         [
@@ -319,7 +319,7 @@ export function sampleFamilyBodies(now = new Date(), { listingWaiting = false }:
         [168, 368, 6],
       ),
     },
-    // Gathered by wevva.ts rather than sent: no revenue, no error tracking, and no App Store report request yet
+    // Gathered by gathered.ts rather than sent: no revenue, no error tracking, and no App Store report request yet
     wevva: {
       app: 'wevva',
       generatedAt,
@@ -357,7 +357,7 @@ function withOpenings(part: Part<VercelPart>, ios: [number, number, number], and
  * Vercel Web Analytics for the week of 21–27 Oct 2026, as the owner compared
  * it with GA4: Go Daisy's GA4 was blocked by its CSP (89 vs 1), Fly Cast's
  * Vercel script was not wired (3 vs 23), Grewp's US made 5,468 views from 125
- * visitors. Grow Daisy has no entry: its project is optional.
+ * visitors. Grow Daisy has no entry, so one card shows without them.
  */
 export function sampleVercel(now = new Date()): Partial<Record<FamilyAppId, Part<VercelPart>>> {
   return {

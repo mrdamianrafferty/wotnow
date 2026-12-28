@@ -2,7 +2,7 @@
  * GET /api/cron/godaisy/store-stats — daily App Store and Google Play download
  * counts into store_stats_daily (see lib/store-stats/).
  *
- * On Go Daisy's project it also stores Wevva's downloads (`wevva` in the JSON).
+ * On Go Daisy's project it also stores Grow Daisy's and Wevva's downloads (`gathered` in the JSON).
  *
  * Called daily by Vercel Cron (vercel.json), which sends
  * `Authorization: Bearer $CRON_SECRET`. Add ?days=60 to backfill by hand
@@ -51,10 +51,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const financePeriods = Number.isFinite(requestedPeriods) ? Math.min(Math.max(requestedPeriods, 1), MAX_FINANCE_PERIODS) : undefined;
 
   const result = await syncStoreStats(days, financePeriods);
-  const failed = [result, result.wevva].some((r) => r && (r.ios.error || r.android.error || r.listing.error));
+  const gathered = Object.entries(result.gathered ?? {});
+  const failed = [result, ...gathered.map(([, r]) => r)].some((r) => (r.ios.error || r.android.error || r.listing.error));
   if (failed) console.error('[store-stats] sync errors:', result);
   else if (result.ios.skipped?.length) console.warn('[store-stats] skipped iOS days:', result.ios.skipped);
-  if (result.wevva?.ios.skipped?.length) console.warn('[store-stats] skipped iOS days for Wevva:', result.wevva.ios.skipped);
+  for (const [id, r] of gathered) if (r.ios.skipped?.length) console.warn(`[store-stats] skipped iOS days for ${id}:`, r.ios.skipped);
   if (result.finance.error) console.error('[store-stats] finance error:', result.finance.error);
 
   return res.status(failed ? 502 : 200).json(result);

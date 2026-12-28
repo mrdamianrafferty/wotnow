@@ -10,6 +10,8 @@
  * {configured:false}, or bare data.
  */
 
+import type { GatheredAppId } from './app-identity';
+
 export type FamilyAppId = 'godaisy' | 'growdaisy' | 'risedaisy' | 'hungerford' | 'findr' | 'flycast' | 'grewp' | 'wevva';
 
 export interface FamilyApp {
@@ -28,22 +30,22 @@ export interface FamilyApp {
   /** A client's app, built for them and paid for by them: counted in the family totals, but not ours to grow, so the page says so. */
   client?: boolean;
   /** The metrics app id this codebase can read in-process (see app-identity.ts). */
-  inProcess?: 'go_daisy' | 'grow_daisy';
+  inProcess?: 'go_daisy';
   /** App Store Connect app id: the key of its rows in the vendor's sales reports. */
   appleId?: string;
-  /** Has no metrics endpoint of its own: its figures are gathered here (wevva.ts). */
-  gatheredHere?: boolean;
+  /** Has no metrics endpoint of its own: its figures are gathered here, under this app_id (gathered.ts). */
+  gatheredHere?: GatheredAppId;
 }
 
 export const FAMILY_APPS: FamilyApp[] = [
   { id: 'godaisy', name: 'Go Daisy', envKey: 'GODAISY', color: '#ea580c', platforms: ['ios', 'android'], inProcess: 'go_daisy', appleId: '6755695873' },
-  { id: 'growdaisy', name: 'Grow Daisy', envKey: 'GROWDAISY', color: '#ca8a04', platforms: ['ios', 'android'], inProcess: 'grow_daisy', appleId: '6756812661' },
+  { id: 'growdaisy', name: 'Grow Daisy', envKey: 'GROWDAISY', color: '#ca8a04', platforms: ['ios', 'android'], noErrorTracking: true, gatheredHere: 'grow_daisy', appleId: '6756812661' },
   { id: 'risedaisy', name: 'Rise Daisy', envKey: 'RISEDAISY', color: '#2563eb', platforms: ['ios', 'android'], appleId: '6761378447' },
   { id: 'hungerford', name: 'Hungerford', envKey: 'HUNGERFORD', color: '#94a3b8', platforms: ['ios'], noRevenue: true, client: true, appleId: '6804752331' },
   { id: 'findr', name: 'Findr', envKey: 'FINDR', color: '#0891b2', platforms: ['ios', 'android'], appleId: '6755045700' },
   { id: 'flycast', name: 'Fly Cast', envKey: 'FLYCAST', color: '#334155', platforms: ['ios', 'android'], appleId: '6785914297' },
   { id: 'grewp', name: 'Grewp', envKey: 'GREWP', color: '#0a7a3a', platforms: ['ios', 'android'], appleId: '6756231693' },
-  { id: 'wevva', name: 'Wevva', envKey: 'WEVVA', color: '#7c3aed', platforms: ['ios', 'android'], noRevenue: true, noErrorTracking: true, gatheredHere: true, appleId: '6850790105' },
+  { id: 'wevva', name: 'Wevva', envKey: 'WEVVA', color: '#7c3aed', platforms: ['ios', 'android'], noRevenue: true, noErrorTracking: true, gatheredHere: 'wevva', appleId: '6850790105' },
 ];
 
 /** A 7-day count against the 7 days before; `daily` oldest first when known. */
@@ -211,7 +213,7 @@ export interface AppSnapshot {
    * send it yet reads the same way, never as zeros.
    */
   storeListing?: Part<StoreListingPart>;
-  /** Vercel Web Analytics, added by the dashboard itself (vercel-analytics.ts); absent for an optional project that did not answer. */
+  /** Vercel Web Analytics, added by the dashboard itself (vercel-analytics.ts). */
   vercel?: Part<VercelPart>;
   /** Only apps that sell on the web send it; null when absent. */
   webRevenue: Part<WebRevenuePart> | null;

@@ -13,8 +13,8 @@
  *
  * Rise Daisy and Hungerford share the rise-daisy project; Hungerford's
  * subdomain rewrites to /hungerford/*, so it is that path prefix and Rise is
- * everything else. Grow Daisy's project deploys from another repo: it is
- * shown only if the API answers for it.
+ * everything else. Grow Daisy and Go Daisy share the wotnow project the same
+ * way: grow.godaisy.io serves /grow/* and Go Daisy is the rest.
  *
  * VERCEL_ANALYTICS_TOKEN unset → "not configured" and nothing else changes.
  * A failure is one error on that app's Vercel line, never a failed page.
@@ -30,20 +30,19 @@ export const VERCEL_TOKEN_VAR = 'VERCEL_ANALYTICS_TOKEN';
 const API = 'https://api.vercel.com';
 const TIMEOUT_MS = 8_000;
 const HUNGERFORD_PREFIX = '/hungerford';
+const GROW_PREFIX = '/grow';
 
 interface Source {
   project: string;
   /** OData filter narrowing the project to this app; none = the whole project. */
   filter?: string;
-  /** The project is not this repo's: show its figures only if the API answers. */
-  optional?: boolean;
   /** Pages that only count openings of the phone apps: reported apart from visits to the site. */
   openings?: { ios: string; android: string };
 }
 
 export const VERCEL_SOURCES: Record<FamilyAppId, Source> = {
-  godaisy: { project: 'wotnow' },
-  growdaisy: { project: 'growdaisy', optional: true },
+  godaisy: { project: 'wotnow', filter: `not startswith(requestPath,'${GROW_PREFIX}')` },
+  growdaisy: { project: 'wotnow', filter: `startswith(requestPath,'${GROW_PREFIX}')` },
   risedaisy: { project: 'rise-daisy', filter: `not startswith(requestPath,'${HUNGERFORD_PREFIX}')` },
   hungerford: { project: 'rise-daisy', filter: `startswith(requestPath,'${HUNGERFORD_PREFIX}')` },
   findr: { project: 'findr' },
@@ -170,7 +169,7 @@ async function readVercel(source: Source, token: string, fetchImpl: typeof fetch
   };
 }
 
-/** One app's Vercel figures; null when the app should simply not show any (an optional project that did not answer). */
+/** One app's Vercel figures. */
 export async function fetchVercelPart(
   app: FamilyApp,
   env: Record<string, string | undefined> = process.env,
@@ -183,7 +182,6 @@ export async function fetchVercelPart(
   try {
     return { state: 'ok', data: await readVercel(source, token, fetchImpl, now) };
   } catch (err) {
-    if (source.optional) return null;
     const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
     return { state: 'error', message: cleanMessage(timedOut ? 'Vercel did not answer in time' : err instanceof Error ? err.message : String(err)) };
   }

@@ -81,7 +81,7 @@ describe('fetchVercelPart', () => {
     expect(counts[0].searchParams.get('until')).toBe('2026-10-27T23:59:59.999Z');
     expect(counts[0].searchParams.get('teamId')).toBe(VERCEL_TEAM_ID);
     expect(counts[0].searchParams.get('projectId')).toBe('prj_x');
-    expect(counts[0].searchParams.has('filter')).toBe(false);
+    expect(counts[0].searchParams.get('filter')).toBe("not startswith(requestPath,'/grow')");
     expect(ok.calls.find((u) => u.pathname.endsWith('/aggregate'))!.searchParams.get('by')).toBe('country');
   });
 
@@ -114,9 +114,10 @@ describe('fetchVercelPart', () => {
     expect(JSON.stringify(part)).not.toContain('secret-token');
   });
 
-  it('shows Grow Daisy only if its project answers', async () => {
-    const f = fakeVercel(() => json({}, 404));
-    expect(await fetchVercelPart(app('growdaisy'), { VERCEL_ANALYTICS_TOKEN: 't' }, f.impl, now)).toBeNull();
+  it('counts Grow Daisy where it is live: the /grow pages of Go Daisy’s project', async () => {
+    const f = fakeVercel((url) => (url.pathname.startsWith('/v9/') ? json({ id: 'prj_wotnow' }) : url.pathname.endsWith('/count') ? json({ data: { visitors: 1, pageviews: 1 } }) : json({ data: [] })));
+    expect(await fetchVercelPart(app('growdaisy'), { VERCEL_ANALYTICS_TOKEN: 't' }, f.impl, now)).toMatchObject({ state: 'ok' });
+    expect(f.calls.filter((u) => !u.pathname.startsWith('/v9/')).every((u) => u.searchParams.get('filter') === "startswith(requestPath,'/grow')")).toBe(true);
   });
 });
 
