@@ -20,17 +20,33 @@ import { parseState, recordAsk, recordSession, shouldAsk, type ReviewState } fro
 const KEY = 'gd.review.v1';
 const PLUGIN = 'InAppReview';
 
-async function prefs() {
-  return (await import('@capacitor/preferences')).Preferences;
+/*
+ * Never return (or await) the Preferences plugin itself from an async function.
+ * A Capacitor plugin is a proxy that answers every property, `then` included,
+ * so a promise resolved with it treats it as a thenable and calls
+ * `Preferences.then()`. Capacitor rejects that call ("Preferences.then() is not
+ * implemented on ios") and never settles the promise, so the `await` hangs and
+ * the counters below never ran in the native apps (Sentry GODAISY-NEXTJS-39 and
+ * its Android twin 3B). These two helpers keep the plugin inside one function
+ * and hand back plain values only.
+ */
+async function readStored(): Promise<string | null> {
+  const { Preferences } = await import('@capacitor/preferences');
+  const { value } = await Preferences.get({ key: KEY });
+  return value;
+}
+
+async function writeStored(value: string): Promise<void> {
+  const { Preferences } = await import('@capacitor/preferences');
+  await Preferences.set({ key: KEY, value });
 }
 
 async function load(now: number): Promise<ReviewState> {
-  const { value } = await (await prefs()).get({ key: KEY });
-  return parseState(value, now);
+  return parseState(await readStored(), now);
 }
 
 async function save(state: ReviewState): Promise<void> {
-  await (await prefs()).set({ key: KEY, value: JSON.stringify(state) });
+  await writeStored(JSON.stringify(state));
 }
 
 const isNativeApp = () => typeof window !== 'undefined' && Capacitor.isNativePlatform();

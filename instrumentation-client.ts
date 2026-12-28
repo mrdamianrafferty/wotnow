@@ -3,6 +3,7 @@
 // The config you add here will be used whenever a users loads a page in their browser.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
+import { isServiceWorkerRegistrationNoise } from './lib/sentry-sw-noise';
 import * as Sentry from '@sentry/nextjs';
 import { tracesSampleRate } from './lib/sentry-config';
 
@@ -63,6 +64,11 @@ Sentry.init({
   // Filter out benign errors that don't affect user experience
   beforeSend(event, hint) {
     const error = hint.originalException;
+
+    // Service-worker registration noise (bots, crawlers, sw.js unreachable); see lib/sentry-sw-noise.ts
+    if (isServiceWorkerRegistrationNoise(event, hint)) {
+      return null;
+    }
 
     // Ignore AbortError - happens when requests are cancelled (navigation, app backgrounding)
     if (error instanceof DOMException && error.name === 'AbortError') {

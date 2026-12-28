@@ -10,12 +10,23 @@ jest.mock('@capacitor/core', () => ({
     getPlatform: () => caps.platform,
   },
 }));
-jest.mock('@capacitor/preferences', () => ({
-  Preferences: {
-    get: async ({ key }: { key: string }) => ({ value: store.get(key) ?? null }),
-    set: async ({ key, value }: { key: string; value: string }) => void store.set(key, value),
-  },
-}));
+/*
+ * Preferences is a real Capacitor plugin proxy here, built by Capacitor's own
+ * registerPlugin, not a plain object. The proxy answers every property, `then`
+ * included, which is what broke the native apps: a plain-object mock let
+ * `return Preferences` from an async function pass while it hung on a phone.
+ */
+jest.mock('@capacitor/preferences', () => {
+  const { registerPlugin } = jest.requireActual('@capacitor/core');
+  return {
+    Preferences: registerPlugin('Preferences', {
+      web: () => ({
+        get: async ({ key }: { key: string }) => ({ value: store.get(key) ?? null }),
+        set: async ({ key, value }: { key: string; value: string }) => void store.set(key, value),
+      }),
+    }),
+  };
+});
 jest.mock('@capacitor-community/in-app-review', () => ({ InAppReview: { requestReview: () => requestReview() } }));
 jest.mock('@/lib/analytics/track', () => ({ track: (...a: unknown[]) => trackEvent(...a) }));
 
@@ -51,6 +62,36 @@ describe('in the browser', () => {
     expect(store.size).toBe(0);
     expect(await noteHappyMoment('call_shared', t0 + 10 * DAY)).toBe(false);
     expect(requestReview).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Preferences plugin proxy', () => {
+  const rejections: unknown[] = [];
+  const onRejection = (reason: unknown) => void rejections.push(reason);
+  beforeEach(() => {
+    rejections.length = 0;
+    process.on('unhandledRejection', onRejection);
+  });
+  afterEach(() => void process.off('unhandledRejection', onRejection));
+
+  it('is the kind of object that cannot be awaited', async () => {
+    const { Preferences } = jest.requireMock('@capacitor/preferences');
+    expect(typeof Preferences.then).toBe('function');
+    await expect(Preferences.then()).rejects.toThrow('"Preferences.then()" is not implemented');
+  });
+
+  // GODAISY-NEXTJS-39 / 3B: awaiting the proxy called Preferences.then(), which
+  // rejected unhandled and left the await pending, so nothing was ever counted
+  it('is never awaited: a launch is counted and nothing calls Preferences.then()', async () => {
+    const settled = await Promise.race([
+      recordReviewSession(t0).then(() => 'settled'),
+      new Promise((resolve) => setTimeout(() => resolve('still pending'), 500)),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(settled).toBe('settled');
+    expect(saved().sessions).toBe(1);
+    expect(rejections.map(String).filter((r) => r.includes('.then()'))).toEqual([]);
   });
 });
 
