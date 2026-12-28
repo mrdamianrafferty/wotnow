@@ -1,6 +1,6 @@
 /**
  * Each app's snapshot for /admin/apps, kept in Vercel's Runtime Cache so a
- * page load does not ask all seven apps again.
+ * page load does not ask every app again.
  *
  * Every metrics-summary call runs that app's GA4 reports, and age and gender
  * are "potentially thresholded" dimensions with a small hourly quota per

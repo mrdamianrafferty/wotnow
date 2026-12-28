@@ -3,7 +3,8 @@
  * metrics-summary, in parallel, each with its own short timeout, and fold the
  * answers with lib/admin-dashboard/family.ts.
  *
- * The app this deployment is (Go Daisy) is read in-process. Every other app,
+ * The app this deployment is (Go Daisy) is read in-process, and so is Wevva,
+ * which has no endpoint of its own (wevva.ts). Every other app,
  * Grow Daisy included, is called at
  * METRICS_<APP>_URL with `Authorization: Bearer $METRICS_<APP>_TOKEN`; the
  * tokens never leave this server. An app that is unset, slow, refusing or
@@ -14,13 +15,14 @@
  * both ride in the same cache entry.
  *
  * Each app's answer is cached for an hour (five minutes when it failed), so
- * a page load does not spend seven apps' GA4 quota: see family-cache.ts.
+ * a page load does not spend every app's GA4 quota: see family-cache.ts.
  */
 
 import type { RuntimeCache } from '@vercel/functions';
 import { metricsApp } from './app-identity';
 import { cachedSnapshot, claimRefresh } from './family-cache';
 import { getMetricsSummary } from './metrics';
+import { getWevvaSummary } from './wevva';
 import { withVercel } from './vercel-analytics';
 import { withSentryTop } from './sentry-top';
 import { withPlay } from './play-console';
@@ -38,6 +40,8 @@ export async function fetchAppSnapshot(
   try {
     // The app this deployment is (Go Daisy on wotnow) is read in-process; its sibling in the same codebase is called like any other
     if (app.inProcess && app.inProcess === metricsApp(env).id) return readAppSummary(app, await getMetricsSummary());
+
+    if (app.gatheredHere) return readAppSummary(app, await getWevvaSummary(env));
 
     const urlVar = `METRICS_${app.envKey}_URL`;
     const tokenVar = `METRICS_${app.envKey}_TOKEN`;

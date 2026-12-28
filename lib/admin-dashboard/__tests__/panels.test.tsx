@@ -58,13 +58,13 @@ describe('admin dashboard panels', () => {
 
   it('shows every app in the family, with derived attention items and the audience', () => {
     render(<FamilyDashboard data={sampleFamilySummary(now)} />);
-    for (const name of ['Go Daisy', 'Rise Daisy', 'Findr', 'Fly Cast', 'Grewp']) expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+    for (const name of ['Go Daisy', 'Rise Daisy', 'Findr', 'Fly Cast', 'Grewp', 'Wevva']) expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     expect(screen.getByText('Errors up 92% in a week')).toBeInTheDocument();
     expect(screen.getByText('Likely automated traffic from Singapore')).toBeInTheDocument();
     expect(screen.getByText('likely automated')).toBeInTheDocument();
     // Headline active users: raw beside the adjusted figure
-    expect(screen.getByText('Raw 1,945 → 1,282 adjusted · Singapore excluded')).toBeInTheDocument();
-    expect(screen.getByText(/GA4 returned no age or gender rows for any of the 7 apps/)).toBeInTheDocument();
+    expect(screen.getByText('Raw 1,969 → 1,306 adjusted · Singapore excluded')).toBeInTheDocument();
+    expect(screen.getByText(/GA4 returned no age or gender rows for any of the 8 apps/)).toBeInTheDocument();
     // The header counts what Needs attention shows: urgent first, then the rest
     const count = screen.getByRole('link', { name: /urgent|to check/ }).textContent ?? '';
     expect(count).toMatch(/^\d+ urgent · \d+ to check$/);

@@ -90,6 +90,7 @@ export function sampleSearchConsole(now: Date): Section<SearchConsoleSummary> {
           result: ok(58, 41, 3_920, 2_870, 'flycastcoach.com', ['fly casting lessons', 'double haul', 'fly cast coach', 'roll cast', 'casting app']),
         },
         { id: 'grewp', name: 'Grewp', property: 'sc-domain:grewp.org', result: { state: 'error', message: 'Search Console 500: Backend Error' } },
+        { id: 'wevva', name: 'Wevva', property: 'sc-domain:godaisy.io', result: ok(9, 0, 310, 40, 'wevva.godaisy.io', ['wevva', 'wevva weather', 'illustrated weather app', 'weather app drawings', 'cute weather app']) },
       ],
     },
   };

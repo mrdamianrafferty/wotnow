@@ -1171,6 +1171,8 @@ function AppCard({ app, attention, maxDl }: { app: AppSnapshot; attention: Atten
       : vc.state === 'error'
         ? `Vercel: ${reason(vc)}`
         : 'Vercel: not configured';
+  const openings = vc?.state === 'ok' ? vc.data.openings : undefined;
+  const family = FAMILY_APPS.find((f) => f.id === app.id);
   const uv = adjustUsers(app);
   const stats: { label: string; value: string; note: string; sub?: string; title?: string }[] = [
     {
@@ -1179,7 +1181,7 @@ function AppCard({ app, attention, maxDl }: { app: AppSnapshot; attention: Atten
       note: dl ? `${arrow(dl.total)} · ${platforms}` : reason(app.downloads),
     },
     rev?.source === 'none'
-      ? { label: 'MRR', value: '—', note: 'No revenue — club app' }
+      ? { label: 'MRR', value: '—', note: family?.client ? 'No revenue — club app' : 'No revenue — free app' }
       : {
           label: 'MRR',
           value: mrr.length ? mrr.map((m) => money(m.value, m.currency)).join(' + ') : '—',
@@ -1209,7 +1211,9 @@ function AppCard({ app, attention, maxDl }: { app: AppSnapshot; attention: Atten
       value: hl?.errors ? fmt(hl.errors.value) : '—',
       note: hl
         ? `${hl.errors ? arrow(hl.errors) : 'no error counts'} · ${hl.crashFreeRate != null ? `${fmt(hl.crashFreeRate, hl.crashFreeRate === 100 ? 0 : 2)}% crash-free` : 'no crash-free data'}`
-        : reason(app.health),
+        : family?.noErrorTracking
+          ? 'not tracked'
+          : reason(app.health),
     },
   ];
 
@@ -1269,6 +1273,23 @@ function AppCard({ app, attention, maxDl }: { app: AppSnapshot; attention: Atten
         <FunnelBlock app={app} />
         <StoreListingBlock app={app} />
         <ErrorRateBlock app={app} />
+
+        {openings ? (
+          <div className={s.chips}>
+            <span className={s.chipsLabel}>App openings, 7 days</span>
+            <div className={s.stats}>
+              {([['iPhone and iPad', openings.ios], ['Android', openings.android]] as const).map(([label, o]) => (
+                <div key={label} className={s.stat} title="Counted without cookies or consent; a device is counted by Vercel, not signed in">
+                  <span className={s.statNote}>{label}</span>
+                  <span className={s.clubValue}>{fmt(o.opens.value)}</span>
+                  <span className={s.statNote}>
+                    {arrow(o.opens)} · {plural(o.devices, 'device')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {app.club ? (
           <div className={s.chips}>

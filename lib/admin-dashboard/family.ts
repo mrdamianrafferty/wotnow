@@ -1,5 +1,5 @@
 /**
- * The multi-app dashboard (/admin/apps): the five apps' metrics-summary
+ * The multi-app dashboard (/admin/apps): the eight apps' metrics-summary
  * responses folded into one comparable snapshot each, plus family totals.
  *
  * Pure. The endpoints land at different times and are written in different
@@ -10,7 +10,7 @@
  * {configured:false}, or bare data.
  */
 
-export type FamilyAppId = 'godaisy' | 'growdaisy' | 'risedaisy' | 'hungerford' | 'findr' | 'flycast' | 'grewp';
+export type FamilyAppId = 'godaisy' | 'growdaisy' | 'risedaisy' | 'hungerford' | 'findr' | 'flycast' | 'grewp' | 'wevva';
 
 export interface FamilyApp {
   id: FamilyAppId;
@@ -21,14 +21,18 @@ export interface FamilyApp {
   color: string;
   /** Store platforms it ships on; an app without Android never counts as "Android missing". */
   platforms: ('ios' | 'android')[];
-  /** A club app that takes no money: no revenue is a fact, not a gap. */
+  /** A club or free app that takes no money: no revenue is a fact, not a gap. */
   noRevenue?: boolean;
+  /** Has no error tracking by design, so a missing health section is not something to fix. */
+  noErrorTracking?: boolean;
   /** A client's app, built for them and paid for by them: counted in the family totals, but not ours to grow, so the page says so. */
   client?: boolean;
   /** The metrics app id this codebase can read in-process (see app-identity.ts). */
   inProcess?: 'go_daisy' | 'grow_daisy';
   /** App Store Connect app id: the key of its rows in the vendor's sales reports. */
   appleId?: string;
+  /** Has no metrics endpoint of its own: its figures are gathered here (wevva.ts). */
+  gatheredHere?: boolean;
 }
 
 export const FAMILY_APPS: FamilyApp[] = [
@@ -39,6 +43,7 @@ export const FAMILY_APPS: FamilyApp[] = [
   { id: 'findr', name: 'Findr', envKey: 'FINDR', color: '#0891b2', platforms: ['ios', 'android'], appleId: '6755045700' },
   { id: 'flycast', name: 'Fly Cast', envKey: 'FLYCAST', color: '#334155', platforms: ['ios', 'android'], appleId: '6785914297' },
   { id: 'grewp', name: 'Grewp', envKey: 'GREWP', color: '#0a7a3a', platforms: ['ios', 'android'], appleId: '6756231693' },
+  { id: 'wevva', name: 'Wevva', envKey: 'WEVVA', color: '#7c3aed', platforms: ['ios', 'android'], noRevenue: true, noErrorTracking: true, gatheredHere: true, appleId: '6850790105' },
 ];
 
 /** A 7-day count against the 7 days before; `daily` oldest first when known. */
@@ -109,6 +114,18 @@ export interface VercelPart {
   countries: VercelCountry[];
   /** Visitors over the last 28 complete UTC days, for the funnel (funnel.ts); absent in snapshots cached before it existed. */
   visitors28d?: number | null;
+  /**
+   * Times the phone apps were opened, for an app that counts openings through
+   * pages of its own (Wevva). Those pages are left out of every figure above.
+   */
+  openings?: { ios: AppOpenings; android: AppOpenings };
+}
+
+export interface AppOpenings {
+  /** Openings this week against the week before. */
+  opens: Trend;
+  /** Devices that opened it this week, as Vercel counts visitors. */
+  devices: number;
 }
 
 export interface HealthPart {
@@ -642,9 +659,12 @@ export function readStoreListing(d: Obj): StoreListingPart | null {
 
 const NOT_REPORTED = 'Not reported by this app';
 
+/** No analytics report request exists for the app, so Apple will never send one: not the same as waiting. */
+export const LISTING_NO_REQUEST = 'Not set up: Apple needs a one-off report request for this app, made with an Admin key';
+
 /** Credentials set, no report instance synced yet: the quiet state until Apple's first report lands. */
 export const listingWaiting = (p: Part<StoreListingPart> | undefined): boolean =>
-  !!p && p.state === 'not_configured' && p.missing.length === 0 && p.note !== NOT_REPORTED;
+  !!p && p.state === 'not_configured' && p.missing.length === 0 && p.note !== NOT_REPORTED && p.note !== LISTING_NO_REQUEST;
 
 function readStoreListingSection(v: unknown): Part<StoreListingPart> {
   const part = readSection(v);
@@ -675,7 +695,7 @@ export function unavailableSnapshot(app: FamilyApp, status: Exclude<AppStatus, '
   };
 }
 
-/** A club app's revenue is "none", whatever (if anything) it sent. */
+/** A club or free app's revenue is "none", whatever (if anything) it sent. */
 function readRevenueSection(app: FamilyApp, v: unknown): Part<RevenuePart> {
   const part = mapPart(readSection(v), readRevenue);
   if (app.noRevenue && (part.state !== 'ok' || part.data.mrr === null)) {

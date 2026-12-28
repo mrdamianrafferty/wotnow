@@ -15,4 +15,5 @@ export const SEARCH_SITE_LIST: { id: FamilyAppId; name: string }[] = [
   { id: 'findr', name: 'Findr' },
   { id: 'flycast', name: 'Fly Cast' },
   { id: 'grewp', name: 'Grewp' },
+  { id: 'wevva', name: 'Wevva' },
 ];

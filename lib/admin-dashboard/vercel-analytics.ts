@@ -23,7 +23,7 @@
  */
 
 import { utcDay } from '@/lib/store-stats/summary';
-import { cleanMessage, pctDelta, type AppSnapshot, type FamilyApp, type FamilyAppId, type Part, type Trend, type VercelCountry, type VercelPart } from './family';
+import { cleanMessage, pctDelta, type AppOpenings, type AppSnapshot, type FamilyApp, type FamilyAppId, type Part, type Trend, type VercelCountry, type VercelPart } from './family';
 
 export const VERCEL_TEAM_ID = 'team_XCySSWWNBkon1NcvTI5cGGel';
 export const VERCEL_TOKEN_VAR = 'VERCEL_ANALYTICS_TOKEN';
@@ -37,6 +37,8 @@ interface Source {
   filter?: string;
   /** The project is not this repo's: show its figures only if the API answers. */
   optional?: boolean;
+  /** Pages that only count openings of the phone apps: reported apart from visits to the site. */
+  openings?: { ios: string; android: string };
 }
 
 export const VERCEL_SOURCES: Record<FamilyAppId, Source> = {
@@ -47,6 +49,8 @@ export const VERCEL_SOURCES: Record<FamilyAppId, Source> = {
   findr: { project: 'findr' },
   flycast: { project: 'loop-lab' },
   grewp: { project: 'grewp' },
+  // Each opening of the iPhone or Android app loads one of these pages in a hidden frame (wevva's prototype/count.html)
+  wevva: { project: 'wevva', filter: "not startswith(requestPath,'/app/ios') and not startswith(requestPath,'/app/android')", openings: { ios: '/app/ios', android: '/app/android' } },
 };
 
 type Obj = Record<string, unknown>;
@@ -137,17 +141,24 @@ async function readVercel(source: Source, token: string, fetchImpl: typeof fetch
   const id = await projectId(source.project, token, fetchImpl);
   const { current, previous, funnel } = vercelWindows(now);
   const filter: Record<string, string> = source.filter ? { filter: source.filter } : {};
-  const count = async (w: { from: string; to: string }) => {
-    const c = readCount(await call('/v1/query/web-analytics/visits/count', { projectId: id, ...iso(w), ...filter }, token, fetchImpl));
+  const count = async (w: { from: string; to: string }, only = filter) => {
+    const c = readCount(await call('/v1/query/web-analytics/visits/count', { projectId: id, ...iso(w), ...only }, token, fetchImpl));
     if (!c) throw new VercelError('Vercel’s count had no visitors or pageviews');
     return c;
   };
-  const [now7, prev7, countryBody, last28] = await Promise.all([
+  const opened = async (path: string): Promise<AppOpenings> => {
+    const only = { filter: `startswith(requestPath,'${path}')` };
+    const [cur, prev] = await Promise.all([count(current, only), count(previous, only)]);
+    return { opens: trend(cur.pageviews, prev.pageviews), devices: cur.visitors };
+  };
+  const [now7, prev7, countryBody, last28, ios, android] = await Promise.all([
     count(current),
     count(previous),
     call('/v1/query/web-analytics/visits/aggregate', { projectId: id, by: 'country', limit: '10', ...iso(current), ...filter }, token, fetchImpl),
     // The funnel's window (funnel.ts); losing it only blanks that one step
     count(funnel).catch(() => null),
+    source.openings ? opened(source.openings.ios) : null,
+    source.openings ? opened(source.openings.android) : null,
   ]);
   return {
     window: current,
@@ -155,6 +166,7 @@ async function readVercel(source: Source, token: string, fetchImpl: typeof fetch
     pageviews: trend(now7.pageviews, prev7.pageviews),
     countries: readCountries(countryBody),
     visitors28d: last28?.visitors ?? null,
+    ...(ios && android ? { openings: { ios, android } } : {}),
   };
 }
 

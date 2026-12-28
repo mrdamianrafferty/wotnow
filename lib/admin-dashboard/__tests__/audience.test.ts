@@ -111,7 +111,7 @@ describe('family audience', () => {
     expect(sg.value).toBe(663 + 42 + 19);
     expect(sg.apps).toEqual(['risedaisy', 'flycast', 'findr']);
     expect(totals.audience.countries[0].code).toBe('SG');
-    expect(totals.audience.reporting).toBe(7);
+    expect(totals.audience.reporting).toBe(8);
     // Unknown country rows keep their own bucket rather than merging into a real one
     expect(totals.audience.countries.some((c) => c.code === null)).toBe(true);
   });
@@ -127,7 +127,7 @@ describe('family audience', () => {
 
   it('sums store countries across apps that send them', () => {
     const { totals } = sampleFamilySummary(now);
-    expect(totals.audience.storeReporting).toBe(7);
+    expect(totals.audience.storeReporting).toBe(8);
     expect(totals.audience.storeCountries.find((c) => c.code === 'FR')).toMatchObject({ value: 9, apps: ['risedaisy', 'findr', 'growdaisy'] });
     expect(totals.audience.storeCountries.some((c) => c.code === 'SG')).toBe(false);
   });
@@ -141,8 +141,8 @@ describe('family audience', () => {
     expect(g.audience).toMatchObject({ state: 'not_configured', note: 'Not reported by this app' });
     expect(g.downloads).toMatchObject({ state: 'ok', data: { countries30d: null } });
     const t = familyTotals(apps).audience;
-    expect(t.reporting).toBe(6);
-    expect(t.storeReporting).toBe(6);
+    expect(t.reporting).toBe(7);
+    expect(t.storeReporting).toBe(7);
     expect(t.countries.find((c) => c.code === 'ES')!.apps).not.toContain('grewp');
   });
 
@@ -351,7 +351,7 @@ describe('deriveAttention', () => {
   });
 });
 
-// ─── Seven apps: Grow Daisy and Hungerford ───────────────────────────
+// ─── The apps that differ: Grow Daisy and Hungerford ───────────────────────────
 
 describe('Hungerford and Grow Daisy', () => {
   const summary = sampleFamilySummary(now);

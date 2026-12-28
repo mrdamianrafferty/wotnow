@@ -8,9 +8,13 @@
  *
  * Resolution: METRICS_APP_ID if set, else the growdaisy project's id in
  * VERCEL_PROJECT_ID (a Vercel system env var), else Go Daisy.
+ *
+ * Wevva is a third identity, never a deployment: it lives in its own repo with
+ * no database, so Go Daisy's project gathers its figures by passing wevvaEnv()
+ * to the same functions (see wevva.ts).
  */
 
-export type MetricsAppId = 'go_daisy' | 'grow_daisy';
+export type MetricsAppId = 'go_daisy' | 'grow_daisy' | 'wevva';
 
 export interface MetricsApp {
   /** Also the `app_id` in store_stats_daily and the summary's `app`. */
@@ -20,8 +24,8 @@ export interface MetricsApp {
   appleId: string;
   /** Google Play package (overridable with GOOGLE_PLAY_PACKAGE_NAME). */
   playPackage: string;
-  /** This app inside RevenueCat project projb49b8cff, which holds both (overridable with REVENUECAT_APP_ID). */
-  revenuecatAppId: string;
+  /** This app inside RevenueCat project projb49b8cff, which holds both (overridable with REVENUECAT_APP_ID); null when it sells nothing. */
+  revenuecatAppId: string | null;
   /** The env var whose DSN names this app's Sentry project; null when it has none. */
   sentryDsnVar: string | null;
   /** Env vars holding this app's recurring Stripe web price ids; empty when it sells no web plans. */
@@ -55,11 +59,31 @@ const APPS: Record<MetricsAppId, MetricsApp> = {
       `STRIPE_GROW_${tier}_ANNUAL_PRICE_ID`,
     ]),
   },
+  wevva: {
+    id: 'wevva',
+    name: 'Wevva',
+    appleId: '6850790105',
+    playPackage: 'io.godaisy.wevva',
+    revenuecatAppId: null,
+    sentryDsnVar: null,
+    stripePriceVars: [],
+  },
 };
+
+/** GA4 property "Wevva" (measurement id G-FVMH0J360E), in the same account as Go Daisy's. Not a secret. */
+export const WEVVA_GA_PROPERTY_ID = '571375322';
+
+/**
+ * This deployment's env, answering for Wevva: the shared store, Google and
+ * database credentials, without the settings that name Go Daisy's own app.
+ */
+export function wevvaEnv(env: Record<string, string | undefined> = process.env): Record<string, string | undefined> {
+  return { ...env, METRICS_APP_ID: 'wevva', APP_STORE_APP_ID: undefined, GOOGLE_PLAY_PACKAGE_NAME: undefined, GA_PROPERTY_ID: WEVVA_GA_PROPERTY_ID };
+}
 
 export function metricsApp(env: Record<string, string | undefined> = process.env): MetricsApp {
   const explicit = env.METRICS_APP_ID?.trim();
-  if (explicit === 'go_daisy' || explicit === 'grow_daisy') return APPS[explicit];
+  if (explicit === 'go_daisy' || explicit === 'grow_daisy' || explicit === 'wevva') return APPS[explicit];
   if (env.VERCEL_PROJECT_ID?.trim() === GROWDAISY_VERCEL_PROJECT_ID) return APPS.grow_daisy;
   return APPS.go_daisy;
 }
