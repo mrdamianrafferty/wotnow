@@ -12,7 +12,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { createAppleToken, getAppleConfig, parseAppleSalesReport } from '../apple';
 import { decodePlayCsv, getGoogleConfig, parsePlayInstallsCsv } from '../google';
-import { dateRange } from '../sync';
+import { ANDROID_LOOKBACK_DAYS, androidDateRange, androidRowsInWindow, dateRange } from '../sync';
 import { summariseStoreStats } from '../summary';
 import { storeStatsAppId } from '../types';
 
@@ -115,6 +115,38 @@ describe('parsePlayInstallsCsv', () => {
     const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(csv, 'utf16le')]);
     expect(parsePlayInstallsCsv(decodePlayCsv(utf16))).toHaveLength(3);
     expect(parsePlayInstallsCsv('Date,Country,Daily Device Installs\n2026-10-25,FR,6')[0]?.downloads).toBe(6);
+  });
+});
+
+describe('Android window', () => {
+  // 28 Dec 2026: Play's December report ended at 23 Dec, and the 4-day window (24–27 Dec) kept none of it
+  const now = new Date('2026-12-28T07:00:00Z');
+  const play = (stat_date: string, downloads = 0) => ({
+    stat_date,
+    platform: 'android' as const,
+    country: 'TR',
+    downloads,
+    redownloads: 0,
+    uninstalls: 0,
+  });
+  const report = [play('2026-12-11', 1), play('2026-12-15', 1), play('2026-12-23')];
+
+  it('looks back further than the 5-day lag, whatever the cron asks for', () => {
+    expect(ANDROID_LOOKBACK_DAYS).toBeGreaterThan(5);
+    const dates = androidDateRange(4, now);
+    expect(dates[0]).toBe('2026-12-14');
+    expect(dates[dates.length - 1]).toBe('2026-12-27');
+    expect(androidRowsInWindow(report, dates)).toEqual({ rows: report.slice(1) });
+    expect(androidDateRange(70, now)).toHaveLength(70);
+  });
+
+  it('calls it an error when the reports have rows but the window holds none', () => {
+    const { rows, error } = androidRowsInWindow(report, dateRange(4, now));
+    expect(rows).toEqual([]);
+    expect(error).toBe(
+      'Play reports end at 2026-12-23, outside the sync window 2026-12-24..2026-12-27'
+    );
+    expect(androidRowsInWindow([], dateRange(4, now))).toEqual({ rows: [] });
   });
 });
 

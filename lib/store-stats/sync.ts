@@ -64,6 +64,35 @@ export function dateRange(days: number, now = new Date()): string[] {
   return out;
 }
 
+/**
+ * Play's install reports run about 5 days behind: the file fetched on 28 Oct
+ * 2026 ended at 23 Oct, and the one fetched on 28 Dec ended at 23 Dec. The
+ * cron's 4-day window therefore never reached the newest day Play had
+ * published, and every daily run stored no Android rows and reported success.
+ * Android always looks back at least this far.
+ */
+export const ANDROID_LOOKBACK_DAYS = 14;
+
+export function androidDateRange(days: number, now = new Date()): string[] {
+  return dateRange(Math.max(days, ANDROID_LOOKBACK_DAYS), now);
+}
+
+/**
+ * The report rows inside the window. Rows in the reports but none in the
+ * window means the window has fallen behind Play's lag again: an error, since
+ * stored that is indistinguishable from "no installs".
+ */
+export function androidRowsInWindow(reportRows: StoreStatRow[], dates: string[]): { rows: StoreStatRow[]; error?: string } {
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const rows = reportRows.filter((r) => r.stat_date >= first && r.stat_date <= last);
+  if (rows.length === 0 && reportRows.length > 0) {
+    const newest = reportRows.reduce((latest, r) => (r.stat_date > latest ? r.stat_date : latest), '');
+    return { rows, error: `Play reports end at ${newest}, outside the sync window ${first}..${last}` };
+  }
+  return { rows };
+}
+
 async function upsert(rows: StoreStatRow[], appId: string): Promise<void> {
   if (rows.length === 0) return;
   // store_stats_daily is granted to service_role only, so this needs SUPABASE_SERVICE_ROLE_KEY
@@ -157,12 +186,11 @@ async function syncAndroid(dates: string[], env: Env): Promise<PlatformResult> {
   try {
     const config = getGoogleConfig(env);
     if (!config) return { configured: false, rows: 0 };
-    const months = [...new Set(dates.map((d) => d.slice(0, 7).replace('-', '')))];
-    const first = dates[0];
-    const last = dates[dates.length - 1];
-    const rows = (await fetchGoogleMonths(config, months)).filter((r) => r.stat_date >= first && r.stat_date <= last);
+    const androidDates = androidDateRange(dates.length);
+    const months = [...new Set(androidDates.map((d) => d.slice(0, 7).replace('-', '')))];
+    const { rows, error } = androidRowsInWindow(await fetchGoogleMonths(config, months), androidDates);
     await upsert(rows, storeStatsAppId(env));
-    return { configured: true, rows: rows.length };
+    return { configured: true, rows: rows.length, ...(error && { error }) };
   } catch (err) {
     return { configured: true, rows: 0, error: message(err) };
   }
