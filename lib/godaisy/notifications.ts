@@ -9,6 +9,7 @@
 
 import webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
+import { evaluatePushGate, loadPushGate, GODAISY_CATEGORY_KEYS } from '../notifications/pushGate';
 
 // =============================================================================
 // CONFIGURATION
@@ -131,14 +132,18 @@ export async function sendGoDaisyPushNotification(options: SendNotificationOptio
         .eq('user_id', userId)
         .single();
 
-      if (prefs) {
-        if (!checkNotificationTypeEnabled(notificationType, prefs)) {
-          return { sent: 0, failed: 0, errors: ['Notification type disabled by user'] };
-        }
-
-        if (respectQuietHours && isInQuietHours(prefs)) {
-          return { sent: 0, failed: 0, errors: ['User is in quiet hours'] };
-        }
+      // The same gate the native (APNs/FCM) senders use: lib/notifications/pushGate.ts
+      const gate = evaluatePushGate({
+        prefs,
+        categoryKey: GODAISY_CATEGORY_KEYS[notificationType],
+        respectQuietHours,
+      });
+      if (!gate.allowed) {
+        return {
+          sent: 0,
+          failed: 0,
+          errors: [gate.reason === 'quiet_hours' ? 'User is in quiet hours' : 'Notification type disabled by user'],
+        };
       }
     }
 
@@ -197,7 +202,7 @@ export async function sendGoDaisyBulkNotification(options: BulkNotificationOptio
   let failed = 0;
 
   try {
-    const { data: users, error: userError } = await supabase.rpc(
+    const { data: rpcUsers, error: userError } = await supabase.rpc(
       'godaisy_get_users_for_notification',
       {
         p_notification_type: notificationType,
@@ -211,9 +216,17 @@ export async function sendGoDaisyBulkNotification(options: BulkNotificationOptio
       throw new Error(`Failed to get users: ${userError.message}`);
     }
 
-    if (!users || users.length === 0) {
+    if (!rpcUsers || rpcUsers.length === 0) {
       return { totalUsers: 0, sent: 0, failed: 0 };
     }
+
+    // The RPC checks the category switch but not quiet hours; the shared gate does.
+    const gate = await loadPushGate(supabase, {
+      product: 'godaisy',
+      userIds: rpcUsers.map((u: { user_id: string }) => u.user_id),
+      notificationType,
+    });
+    const users = rpcUsers.filter((u: { user_id: string }) => gate(u.user_id).allowed);
 
     totalUsers = users.length;
 
@@ -254,55 +267,6 @@ export async function sendGoDaisyBulkNotification(options: BulkNotificationOptio
 // =============================================================================
 // HELPER FUNCTIONS
 // =============================================================================
-
-function checkNotificationTypeEnabled(
-  type: GoDaisyNotificationType,
-  prefs: Record<string, boolean | number | string | null>
-): boolean {
-  // Record<GoDaisyNotificationType, string>, so adding a type to the union
-  // without answering "which preference governs it" is a compile error.
-  const typeMap: Record<GoDaisyNotificationType, string> = {
-    weather_alert: 'weather_alerts',
-    extreme_weather: 'extreme_weather',
-    activity_recommendation: 'activity_recommendations',
-    astronomy_alert: 'astronomy_alerts',
-    tide_alert: 'tide_alerts',
-    // The daily call's own switch, set from /account rather than the
-    // category toggles.
-    daily_call: 'call_enabled',
-  };
-
-  const prefKey = typeMap[type];
-  return prefs[prefKey] !== false;
-}
-
-function isInQuietHours(prefs: {
-  quiet_start_hour?: number;
-  quiet_end_hour?: number;
-  timezone?: string;
-}): boolean {
-  const startHour = prefs.quiet_start_hour ?? 22;
-  const endHour = prefs.quiet_end_hour ?? 7;
-  const timezone = prefs.timezone || 'Europe/Dublin';
-
-  try {
-    const now = new Date();
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      hour12: false,
-      timeZone: timezone,
-    });
-    const currentHour = parseInt(formatter.format(now), 10);
-
-    if (startHour > endHour) {
-      return currentHour >= startHour || currentHour < endHour;
-    } else {
-      return currentHour >= startHour && currentHour < endHour;
-    }
-  } catch {
-    return false;
-  }
-}
 
 async function logNotification(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
