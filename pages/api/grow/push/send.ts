@@ -28,6 +28,7 @@ import {
 } from '@/lib/grow/notifications';
 import { sendGrowApnsPushNotification } from '@/lib/grow/apnsClient';
 import { sendFcmPushNotification } from '@/lib/notifications/fcmClient';
+import { loadPushGate } from '@/lib/notifications/pushGate';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -137,7 +138,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
 
       // Also send via native push (APNs/FCM)
-      const nativeResult = await sendToNativeTokens(targetUserId, payload);
+      const nativeResult = await sendToNativeTokens(targetUserId, notificationType, payload);
 
       const totalSent = result.sent + nativeResult.sent;
       const totalFailed = result.failed + nativeResult.failed;
@@ -244,6 +245,7 @@ function buildPayloadFromTemplate(template: {
  */
 async function sendToNativeTokens(
   targetUserId: string,
+  notificationType: NotificationType,
   payload: PushNotificationPayload
 ): Promise<{ sent: number; failed: number; errors: string[] }> {
   let sent = 0;
@@ -251,6 +253,17 @@ async function sendToNativeTokens(
   const errors: string[] = [];
 
   try {
+    // Same preferences and quiet hours as the web push above.
+    const gate = await loadPushGate(supabase, {
+      product: 'grow',
+      userIds: [targetUserId],
+      notificationType,
+    });
+    const decision = gate(targetUserId);
+    if (!decision.allowed) {
+      return { sent: 0, failed: 0, errors: [`Native push not sent: ${decision.reason}`] };
+    }
+
     // Filter to Grow Daisy tokens or legacy tokens (null bundle_id)
     const { data: tokens } = await supabase
       .from('user_push_tokens')
@@ -309,12 +322,26 @@ async function broadcastToNativeTokens(
 
   try {
     // Get Grow Daisy native tokens (filter by bundle_id)
-    const { data: tokens } = await supabase
+    const { data: allTokens } = await supabase
       .from('user_push_tokens')
       .select('user_id, token, platform')
       .or('bundle_id.eq.io.growdaisy.app,bundle_id.is.null');
 
-    if (!tokens || tokens.length === 0) {
+    if (!allTokens || allTokens.length === 0) {
+      return { totalUsers: 0, sent: 0, failed: 0 };
+    }
+
+    // Drop the devices of anyone who has switched this category off or is in
+    // their quiet hours. Someone with no preferences row is kept, so people who
+    // only use the app still get the broadcast.
+    const gate = await loadPushGate(supabase, {
+      product: 'grow',
+      userIds: allTokens.map(t => t.user_id),
+      notificationType,
+    });
+    const tokens = allTokens.filter(t => gate(t.user_id).allowed);
+
+    if (tokens.length === 0) {
       return { totalUsers: 0, sent: 0, failed: 0 };
     }
 

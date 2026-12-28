@@ -23,6 +23,7 @@ import {
 } from '@/lib/godaisy/notifications';
 import { sendGoDaisyApnsPushNotification } from '@/lib/godaisy/apnsClient';
 import { sendFcmPushNotification } from '@/lib/notifications/fcmClient';
+import { loadPushGate } from '@/lib/notifications/pushGate';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -118,7 +119,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
 
       // Also send via native push (FCM)
-      const nativeResult = await sendToNativeTokens(targetUserId, payload);
+      const nativeResult = await sendToNativeTokens(targetUserId, notificationType, payload);
 
       const totalSent = result.sent + nativeResult.sent;
       const totalFailed = result.failed + nativeResult.failed;
@@ -206,6 +207,7 @@ function buildPayloadFromTemplate(template: {
 
 async function sendToNativeTokens(
   targetUserId: string,
+  notificationType: GoDaisyNotificationType,
   payload: PushNotificationPayload
 ): Promise<{ sent: number; failed: number; errors: string[] }> {
   let sent = 0;
@@ -213,6 +215,17 @@ async function sendToNativeTokens(
   const errors: string[] = [];
 
   try {
+    // Same preferences and quiet hours as the web push above.
+    const gate = await loadPushGate(supabase, {
+      product: 'godaisy',
+      userIds: [targetUserId],
+      notificationType,
+    });
+    const decision = gate(targetUserId);
+    if (!decision.allowed) {
+      return { sent: 0, failed: 0, errors: [`Native push not sent: ${decision.reason}`] };
+    }
+
     /*
      * Go Daisy tokens ONLY — a null bundle_id is not a Go Daisy token.
      *

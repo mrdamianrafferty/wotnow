@@ -21,6 +21,7 @@ import {
 import { sendPushNotification, NotificationType } from '@/lib/grow/notifications';
 import { sendGrowApnsPushNotification } from '@/lib/grow/apnsClient';
 import { sendFcmPushNotification } from '@/lib/notifications/fcmClient';
+import { loadPushGate } from '@/lib/notifications/pushGate';
 import { verifyCronAuth } from '@/lib/cron-auth';
 import { getDailyForecast } from '@/lib/grow/dailyForecast';
 import { fetchSoilNow } from '@/lib/grow/soilNow';
@@ -127,6 +128,7 @@ async function sendAlertNotification(
       url = '/grow/weather?alert=pest';
     }
 
+    const notificationType = mapAlertToNotificationType(alert.type, alert.severity);
     let anySent = false;
 
     // Send via web push (centralized notification system handles
@@ -134,7 +136,7 @@ async function sendAlertNotification(
     try {
       const result = await sendPushNotification({
         userId,
-        notificationType: mapAlertToNotificationType(alert.type, alert.severity),
+        notificationType,
         payload: {
           title: alert.title,
           body: alert.suggestedAction,
@@ -153,14 +155,22 @@ async function sendAlertNotification(
       console.error(`[WeatherCron] Web push error for ${userId}:`, webError);
     }
 
-    // Send via native push (APNs/FCM) independently of web push
+    // Send via native push (APNs/FCM) independently of web push, but behind the
+    // same preferences and quiet hours. A blocked alert is dropped, as it is on
+    // web push; it stays in grow_weather_alerts and shows in the app.
+    let allowedTokens = nativeTokens;
+    if (nativeTokens.length > 0) {
+      const gate = await loadPushGate(supabase, { product: 'grow', userIds: [userId], notificationType });
+      if (!gate(userId).allowed) allowedTokens = [];
+    }
+
     const nativePayload = {
       title: alert.title,
       body: alert.suggestedAction,
       data: { type: alert.type, url },
     };
 
-    for (const token of nativeTokens) {
+    for (const token of allowedTokens) {
       try {
         let sent = false;
         if (token.platform === 'ios') {

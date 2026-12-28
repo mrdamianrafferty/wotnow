@@ -9,6 +9,7 @@
 
 import webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
+import { evaluatePushGate, loadPushGate, GROW_CATEGORY_KEYS } from '../notifications/pushGate';
 
 // =============================================================================
 // CONFIGURATION
@@ -132,17 +133,18 @@ export async function sendPushNotification(options: SendNotificationOptions): Pr
         .eq('user_id', userId)
         .single();
 
-      if (prefs) {
-        // Check if this notification type is enabled
-        const typeEnabled = checkNotificationTypeEnabled(notificationType, prefs);
-        if (!typeEnabled) {
-          return { sent: 0, failed: 0, errors: ['Notification type disabled by user'] };
-        }
-
-        // Check quiet hours
-        if (respectQuietHours && isInQuietHours(prefs)) {
-          return { sent: 0, failed: 0, errors: ['User is in quiet hours'] };
-        }
+      // The same gate the native (APNs/FCM) senders use: lib/notifications/pushGate.ts
+      const gate = evaluatePushGate({
+        prefs,
+        categoryKey: GROW_CATEGORY_KEYS[notificationType],
+        respectQuietHours,
+      });
+      if (!gate.allowed) {
+        return {
+          sent: 0,
+          failed: 0,
+          errors: [gate.reason === 'quiet_hours' ? 'User is in quiet hours' : 'Notification type disabled by user'],
+        };
       }
     }
 
@@ -223,7 +225,7 @@ export async function sendBulkNotification(options: BulkNotificationOptions): Pr
 
   try {
     // Get all users who should receive this notification
-    const { data: users, error: userError } = await supabase.rpc(
+    const { data: rpcUsers, error: userError } = await supabase.rpc(
       'grow_get_users_for_notification',
       {
         p_notification_type: notificationType,
@@ -237,9 +239,18 @@ export async function sendBulkNotification(options: BulkNotificationOptions): Pr
       throw new Error(`Failed to get users: ${userError.message}`);
     }
 
-    if (!users || users.length === 0) {
+    if (!rpcUsers || rpcUsers.length === 0) {
       return { totalUsers: 0, sent: 0, failed: 0 };
     }
+
+    // The RPC's own quiet-hours test lets every window that crosses midnight
+    // through (which is the default, 22 -> 7), so the shared gate decides.
+    const gate = await loadPushGate(supabase, {
+      product: 'grow',
+      userIds: rpcUsers.map((u: { user_id: string }) => u.user_id),
+      notificationType,
+    });
+    const users = rpcUsers.filter((u: { user_id: string }) => gate(u.user_id).allowed);
 
     totalUsers = users.length;
 
@@ -295,62 +306,6 @@ export async function sendBulkNotification(options: BulkNotificationOptions): Pr
 // =============================================================================
 // HELPER FUNCTIONS
 // =============================================================================
-
-/**
- * Check if a notification type is enabled in user preferences
- */
-function checkNotificationTypeEnabled(
-  type: NotificationType,
-  prefs: Record<string, boolean | number | string | null>
-): boolean {
-  const typeMap: Record<NotificationType, string> = {
-    frost_alert: 'frost_alerts',
-    weather_threat: 'weather_threats',
-    extreme_weather: 'extreme_weather',
-    watering_reminder: 'watering_reminders',
-    task_reminder: 'task_reminders',
-    plant_health: 'plant_health_alerts',
-    harvest_reminder: 'harvest_reminders',
-    local_pest: 'local_pest_alerts',
-    local_signal: 'local_signal_alerts',
-  };
-
-  const prefKey = typeMap[type];
-  return prefs[prefKey] !== false; // Default to true if not explicitly disabled
-}
-
-/**
- * Check if current time is within user's quiet hours
- */
-function isInQuietHours(prefs: {
-  quiet_start_hour?: number;
-  quiet_end_hour?: number;
-  timezone?: string;
-}): boolean {
-  const startHour = prefs.quiet_start_hour ?? 22;
-  const endHour = prefs.quiet_end_hour ?? 7;
-  const timezone = prefs.timezone || 'Europe/Dublin';
-
-  try {
-    const now = new Date();
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      hour12: false,
-      timeZone: timezone,
-    });
-    const currentHour = parseInt(formatter.format(now), 10);
-
-    // Handle overnight quiet hours (e.g., 22:00 - 07:00)
-    if (startHour > endHour) {
-      return currentHour >= startHour || currentHour < endHour;
-    } else {
-      return currentHour >= startHour && currentHour < endHour;
-    }
-  } catch {
-    // If timezone parsing fails, don't block the notification
-    return false;
-  }
-}
 
 /**
  * Log a notification to the notification_log table
