@@ -9,9 +9,10 @@
  * Resolution: METRICS_APP_ID if set, else the growdaisy project's id in
  * VERCEL_PROJECT_ID (a Vercel system env var), else Go Daisy.
  *
- * Wevva is a third identity, never a deployment: it lives in its own repo with
- * no database, so Go Daisy's project gathers its figures by passing wevvaEnv()
- * to the same functions (see wevva.ts).
+ * Two apps are gathered by Go Daisy's project, by passing gatheredEnv() to the
+ * same functions (see gathered.ts). Wevva lives in its own repo with no
+ * database. Grow Daisy is live from this codebase, on the wotnow project; the
+ * growdaisy project now builds from a new repo that has no metrics-summary.
  */
 
 export type MetricsAppId = 'go_daisy' | 'grow_daisy' | 'wevva';
@@ -72,13 +73,27 @@ const APPS: Record<MetricsAppId, MetricsApp> = {
 
 /** GA4 property "Wevva" (measurement id G-FVMH0J360E), in the same account as Go Daisy's. Not a secret. */
 export const WEVVA_GA_PROPERTY_ID = '571375322';
+/** GA4 property "Grow Daisy" (measurement id G-S895QHFGQH, tagged in pages/_app.tsx). */
+export const GROWDAISY_GA_PROPERTY_ID = '544093194';
+
+/** The apps whose figures Go Daisy's project gathers, and each one's GA4 property. */
+export const GATHERED_GA = { grow_daisy: GROWDAISY_GA_PROPERTY_ID, wevva: WEVVA_GA_PROPERTY_ID } as const;
+export type GatheredAppId = keyof typeof GATHERED_GA;
 
 /**
- * This deployment's env, answering for Wevva: the shared store, Google and
- * database credentials, without the settings that name Go Daisy's own app.
+ * This deployment's env, answering for a gathered app: the shared store, Google,
+ * RevenueCat and database credentials, without the settings that name Go Daisy's own app.
  */
-export function wevvaEnv(env: Record<string, string | undefined> = process.env): Record<string, string | undefined> {
-  return { ...env, METRICS_APP_ID: 'wevva', APP_STORE_APP_ID: undefined, GOOGLE_PLAY_PACKAGE_NAME: undefined, GA_PROPERTY_ID: WEVVA_GA_PROPERTY_ID };
+export function gatheredEnv(id: GatheredAppId, env: Record<string, string | undefined> = process.env): Record<string, string | undefined> {
+  return {
+    ...env,
+    METRICS_APP_ID: id,
+    APP_STORE_APP_ID: undefined,
+    GOOGLE_PLAY_PACKAGE_NAME: undefined,
+    REVENUECAT_APP_ID: undefined,
+    SENTRY_DASHBOARD_PROJECT_ID: undefined,
+    GA_PROPERTY_ID: GATHERED_GA[id],
+  };
 }
 
 export function metricsApp(env: Record<string, string | undefined> = process.env): MetricsApp {

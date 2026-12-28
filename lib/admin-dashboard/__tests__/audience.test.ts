@@ -201,7 +201,6 @@ describe('deriveAttention', () => {
     const items = deriveAttention(sampleFamilySummary(now));
     expect(items.map((i) => `${i.level}:${i.rule}:${i.label}`)).toEqual([
       'danger:errors_rising:Go Daisy',
-      'check:not_reporting:Grow Daisy',
       'check:not_reporting:Findr',
       'check:wrong_property:Go Daisy',
       'check:automated_traffic:Rise Daisy',
@@ -209,10 +208,8 @@ describe('deriveAttention', () => {
     ]);
     expect(items[0].title).toBe('Errors up 92% in a week');
     expect(items.find((i) => i.label === 'Findr')).toMatchObject({ title: 'Health failed', body: 'Sentry 404: project “findr” not found.' });
-    expect(items.find((i) => i.label === 'Grow Daisy')).toMatchObject({
-      title: 'Health isn’t connected',
-      body: 'Grow Daisy has no Sentry project yet.',
-    });
+    // It has no error tracking of its own: a fact on its card, not something to check
+    expect(items.find((i) => i.label === 'Grow Daisy')).toBeUndefined();
     // Rise Daisy's 663 of 1,049; Findr (19) and Fly Cast (68% desktop) do not pass the rule on their own
     expect(items.find((i) => i.rule === 'automated_traffic')).toMatchObject({
       title: 'Likely automated traffic from Singapore',
@@ -402,7 +399,7 @@ describe('Hungerford and Grow Daisy', () => {
 
   it('turns a failing webRevenue into an attention item, and ignores its absence', () => {
     const failed = deriveAttention(withBody('growdaisy', (b) => ({ ...b, webRevenue: { state: 'error', message: 'Stripe 401' } })));
-    expect(failed.find((i) => i.apps.includes('growdaisy'))!.body).toContain('Web revenue: error: Stripe 401');
+    expect(failed.find((i) => i.apps.includes('growdaisy'))!.body).toContain('Stripe 401');
     expect(get('grewp').webRevenue).toBeNull();
   });
 });

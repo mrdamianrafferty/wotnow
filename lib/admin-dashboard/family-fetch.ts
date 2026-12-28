@@ -3,10 +3,9 @@
  * metrics-summary, in parallel, each with its own short timeout, and fold the
  * answers with lib/admin-dashboard/family.ts.
  *
- * The app this deployment is (Go Daisy) is read in-process, and so is Wevva,
- * which has no endpoint of its own (wevva.ts). Every other app,
- * Grow Daisy included, is called at
- * METRICS_<APP>_URL with `Authorization: Bearer $METRICS_<APP>_TOKEN`; the
+ * The app this deployment is (Go Daisy) is read in-process, and so are Wevva
+ * and Grow Daisy, which have no endpoint of their own (gathered.ts). Every
+ * other app is called at METRICS_<APP>_URL with `Authorization: Bearer $METRICS_<APP>_TOKEN`; the
  * tokens never leave this server. An app that is unset, slow, refusing or
  * malformed becomes one "unavailable" card, never a failed page.
  *
@@ -22,7 +21,7 @@ import type { RuntimeCache } from '@vercel/functions';
 import { metricsApp } from './app-identity';
 import { cachedSnapshot, claimRefresh } from './family-cache';
 import { getMetricsSummary } from './metrics';
-import { getWevvaSummary } from './wevva';
+import { getGatheredSummary } from './gathered';
 import { withVercel } from './vercel-analytics';
 import { withSentryTop } from './sentry-top';
 import { withPlay } from './play-console';
@@ -38,10 +37,10 @@ export async function fetchAppSnapshot(
   fetchImpl: typeof fetch = fetch,
 ): Promise<AppSnapshot> {
   try {
-    // The app this deployment is (Go Daisy on wotnow) is read in-process; its sibling in the same codebase is called like any other
+    // The app this deployment is (Go Daisy on wotnow) is read in-process
     if (app.inProcess && app.inProcess === metricsApp(env).id) return readAppSummary(app, await getMetricsSummary());
 
-    if (app.gatheredHere) return readAppSummary(app, await getWevvaSummary(env));
+    if (app.gatheredHere) return readAppSummary(app, await getGatheredSummary(app.gatheredHere, env));
 
     const urlVar = `METRICS_${app.envKey}_URL`;
     const tokenVar = `METRICS_${app.envKey}_TOKEN`;

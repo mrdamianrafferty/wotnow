@@ -68,7 +68,7 @@ describe('admin dashboard panels', () => {
     // The header counts what Needs attention shows: urgent first, then the rest
     const count = screen.getByRole('link', { name: /urgent|to check/ }).textContent ?? '';
     expect(count).toMatch(/^\d+ urgent · \d+ to check$/);
-    expect((count.match(/\d+/g) ?? []).reduce((a, n) => a + Number(n), 0)).toBe(6);
+    expect((count.match(/\d+/g) ?? []).reduce((a, n) => a + Number(n), 0)).toBe(5);
   });
 
   it('shows an app that did not answer, in its card and in Needs attention', () => {
