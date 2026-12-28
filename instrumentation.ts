@@ -2,6 +2,7 @@
 // Required for Next.js 15 - replaces sentry.server.config.ts and sentry.edge.config.ts
 
 import { serverDsn, tracesSampleRate } from './lib/sentry-config';
+import { scrubbingOptions } from './lib/sentry-scrub';
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
@@ -13,6 +14,8 @@ export async function register() {
       tracesSampleRate: tracesSampleRate(process.env.SENTRY_TRACES_SAMPLE_RATE, process.env.NODE_ENV),
       debug: false,
       environment: process.env.NODE_ENV || 'production',
+      // Personal data is scrubbed from events, transactions and breadcrumbs before they leave
+      ...scrubbingOptions,
     });
   }
 
@@ -25,6 +28,8 @@ export async function register() {
       tracesSampleRate: tracesSampleRate(process.env.SENTRY_TRACES_SAMPLE_RATE, process.env.NODE_ENV),
       debug: false,
       environment: process.env.NODE_ENV || 'production',
+      // Personal data is scrubbed from events, transactions and breadcrumbs before they leave
+      ...scrubbingOptions,
     });
   }
 }
